@@ -615,6 +615,21 @@
     font-size: 14px;
   }
 
+  .countdown-banner {
+    display: none;
+    margin: 14px auto 4px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #6c5ce7, #0984e3);
+    border: 1px solid #ffeaa7;
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 0 20px #8b7cff55;
+    animation: slideFadeIn .25s ease;
+  }
+  .countdown-banner.visible { display: block; }
   .hint { text-align: center; font-size: 13px; margin-top: 16px; }
   @media (max-width: 480px) {
     body { padding: 12px; }
@@ -821,6 +836,7 @@
       </div>
     </div>
 
+    <div class="countdown-banner" id="countdown-banner" aria-live="assertive"></div>
     <div id="status" aria-live="polite"></div>
 
     <div class="actions" style="margin-top:18px">
@@ -1143,26 +1159,34 @@
 
     if (room.status === 'playing') {
       document.getElementById('scoreboard').classList.remove('visible', 'grand-finale');
+      forceRevealBtn.style.display = 'none';
       randomBtn.disabled = !isHost;
       newRoundBtn.disabled = !isHost;
       newRoundBtn.textContent = '➡️ الجولة التالية';
 
-      const myFinished = Boolean(me?.finished);
-      finishBtn.disabled = myFinished;
-      clearBtn.disabled = myFinished;
-      window.setInputsDisabled(myFinished);
+      const someoneTriggeredBus = Boolean(room.busCompletedBy);
+      const busTriggerName = room.busCompletedByName || 'أحد اللاعبين';
+      const busStartedAt = Number(room.busStartedAt || 0);
 
-      // إذا أنهى جميع اللاعبين، يظهر للمضيف زر كشف النتائج أو تُكشف تلقائياً
-      const allFinished = playerEntries.length > 0 && playerEntries.every(([, p]) => p.finished);
-      if (allFinished && isHost) {
-        revealOnlineRoundResults(room);
-      } else if (myFinished) {
-        forceRevealBtn.style.display = isHost ? 'inline-block' : 'none';
-        document.getElementById('status').textContent = '⏳ تم إرسال إجاباتك! في انتظار باقي اللاعبين لإنهاء الجولة...';
+      if (someoneTriggeredBus && busStartedAt > 0) {
+        // العد التنازلي 10 ثوانٍ أولاً والكتابة متاحة للجميع حتى انتهاء الـ 10 ثوانٍ، ثم تتوقف الكتابة وتظهر النتائج
+        const myFinished = Boolean(me?.finished);
+        finishBtn.disabled = myFinished;
+        clearBtn.disabled = myFinished;
+        window.setInputsDisabled(myFinished);
+        startSharedBusCountdown(busTriggerName, busStartedAt, isHost);
       } else {
-        forceRevealBtn.style.display = 'none';
+        stopSharedBusCountdown();
+        const myFinished = Boolean(me?.finished);
+        finishBtn.disabled = myFinished;
+        clearBtn.disabled = myFinished;
+        window.setInputsDisabled(myFinished);
+        if (myFinished) {
+          document.getElementById('status').textContent = '⏳ تم إرسال إجاباتك! في انتظار باقي اللاعبين لإنهاء الجولة...';
+        }
       }
     } else if (room.status === 'revealed') {
+      stopSharedBusCountdown();
       forceRevealBtn.style.display = 'none';
       window.setInputsDisabled(true);
       finishBtn.disabled = true;
@@ -1174,18 +1198,105 @@
     }
   }
 
+  let busCountdownInterval = null;
+  let busRevealTriggeredForStamp = 0;
+
+  function stopSharedBusCountdown() {
+    if (busCountdownInterval) {
+      clearInterval(busCountdownInterval);
+      busCountdownInterval = null;
+    }
+    const banner = document.getElementById('countdown-banner');
+    if (banner) {
+      banner.classList.remove('visible');
+      banner.textContent = '';
+    }
+  }
+
+  function startSharedBusCountdown(triggerName, startedAt, isHost) {
+    const banner = document.getElementById('countdown-banner');
+    if (busCountdownInterval) clearInterval(busCountdownInterval);
+
+    const updateTick = async () => {
+      const elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+      const remaining = Math.max(0, 10 - elapsedSec);
+      const displayNum = remaining === 0 ? 10 : remaining;
+
+      if (banner) {
+        banner.classList.add('visible');
+        banner.textContent = `🚌 ${triggerName} قال "أتوبيس كومبليت"! العد التنازلي: ${displayNum} — اكتب ما تبقى قبل انتهاء الوقت`;
+      }
+      document.getElementById('status').textContent = `⏱️ العد التنازلي (${displayNum})... بعدها تتوقف الكتابة وتظهر النتائج تلقائياً`;
+
+      if (elapsedSec >= 10 && busRevealTriggeredForStamp !== startedAt) {
+        busRevealTriggeredForStamp = startedAt;
+        stopSharedBusCountdown();
+        window.setInputsDisabled(true);
+        document.getElementById('finish-round').disabled = true;
+        document.getElementById('clear').disabled = true;
+
+        // حفظ أحدث إجابات مكتوبة لأي لاعب لم يضغط بعد قبل حساب النتيجة
+        if (db && currentNetworkKey && activeRoomCode) {
+          const roomPath = `networkRooms/${currentNetworkKey}/${activeRoomCode}`;
+          const snap = await get(ref(db, roomPath));
+          if (snap.exists() && snap.val().status === 'playing') {
+            const latestAnswers = {};
+            window.atobisIds.forEach(cat => {
+              latestAnswers[cat] = document.getElementById(cat).value.trim();
+            });
+            await update(ref(db, `${roomPath}/players/${myPlayerId}`), {
+              answers: latestAnswers,
+              finished: true
+            });
+
+            if (isHost) {
+              const freshSnap = await get(ref(db, roomPath));
+              if (freshSnap.exists() && freshSnap.val().status === 'playing') {
+                await revealOnlineRoundResults(freshSnap.val());
+              }
+            }
+          }
+        }
+      }
+    };
+
+    updateTick();
+    busCountdownInterval = setInterval(updateTick, 250);
+  }
+
   async function submitMyOnlineAnswers() {
     if (!db || !currentNetworkKey || !activeRoomCode) return;
+    // التحقق من أن اللاعب ملأ كل الخانات الست قبل الضغط على "أتوبيس كومبليت"
+    const missingLabels = [];
     const myAnswers = {};
     window.atobisIds.forEach(cat => {
-      myAnswers[cat] = document.getElementById(cat).value.trim();
+      const val = document.getElementById(cat).value.trim();
+      myAnswers[cat] = val;
+      if (!val) missingLabels.push(window.atobisCatLabels[cat]);
     });
 
-    const playerPath = `networkRooms/${currentNetworkKey}/${activeRoomCode}/players/${myPlayerId}`;
-    await update(ref(db, playerPath), {
-      answers: myAnswers,
-      finished: true
-    });
+    if (missingLabels.length > 0) {
+      alert(`لازم تملي كل الخانات الأول قبل ما تدوس "أتوبيس كومبليت"! الخانات الناقصة: ${missingLabels.join('، ')}`);
+      return;
+    }
+
+    const roomPath = `networkRooms/${currentNetworkKey}/${activeRoomCode}`;
+    const snap = await get(ref(db, roomPath));
+    const roomData = snap.val() || {};
+
+    const updates = {
+      [`players/${myPlayerId}/answers`]: myAnswers,
+      [`players/${myPlayerId}/finished`]: true
+    };
+
+    // إذا لم يضغط أحد من قبل على أتوبيس كومبليت في هذه الجولة، يبدأ العد التنازلي 10 ثواني للجميع
+    if (!roomData.busCompletedBy) {
+      updates['busCompletedBy'] = myPlayerId;
+      updates['busCompletedByName'] = getPlayerName();
+      updates['busStartedAt'] = Date.now();
+    }
+
+    await update(ref(db, roomPath), updates);
   }
 
   async function revealOnlineRoundResults(room) {
@@ -1322,13 +1433,7 @@
       entries.forEach(p => {
         const ans = p.answers[cat] || '—';
         const pts = p.catPoints[cat] ?? 0;
-        const isRejected = Boolean(p.rejected?.[cat]);
-        const canJudge = (room.hostId === myPlayerId || p.id !== myPlayerId) && p.answers?.[cat];
-        const judgeBtn = canJudge
-          ? `<button type="button" data-judge-pid="${p.id}" data-judge-cat="${cat}" style="padding:2px 7px;font-size:11px;margin-right:4px;border-radius:7px;background:${isRejected ? '#00b894' : '#d63031'};">${isRejected ? 'قبول' : 'غلط'}</button>`
-          : '';
-        const strikeStyle = isRejected ? 'text-decoration:line-through;color:#ff7675;' : '';
-        tbody += `<td><span style="${strikeStyle}">${ans}</span> <span style="color:#74b9ff;font-size:11px;">(${pts} ن)</span>${judgeBtn}</td>`;
+        tbody += `<td><span>${ans}</span> <span style="color:#74b9ff;font-size:11px;">(${pts} ن)</span></td>`;
       });
       tbody += '</tr>';
     });
@@ -1340,31 +1445,7 @@
 
     historyTable.innerHTML = thead + tbody + tfoot;
 
-    const roomPlayerIds = Object.keys(playersObj);
-    historyTable.querySelectorAll('button[data-judge-pid]').forEach(btn => {
-      btn.onclick = async () => {
-        btn.disabled = true;
-        const targetPid = btn.getAttribute('data-judge-pid');
-        const targetCat = btn.getAttribute('data-judge-cat');
-        const currentRejected = Boolean(playersObj[targetPid]?.rejected?.[targetCat]);
-        // إعادة خصم نقاط الجولة السابقة قبل إعادة الحساب حتى لا يتراكم المجموع بالخطأ
-        const resetTotals = {};
-        roomPlayerIds.forEach(pid => {
-          resetTotals[pid] = Math.max(0, Number(playersObj[pid].totalScore || 0) - Number(playersObj[pid].roundScore || 0));
-        });
-        await update(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}/players/${targetPid}/rejected`), {
-          [targetCat]: !currentRejected
-        });
-        const freshSnap = await get(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`));
-        if (freshSnap.exists()) {
-          const freshRoom = freshSnap.val();
-          roomPlayerIds.forEach(pid => {
-            freshRoom.players[pid].totalScore = resetTotals[pid];
-          });
-          await revealOnlineRoundResults(freshRoom);
-        }
-      };
-    });
+
 
     document.getElementById('scoreboard').classList.add('visible');
     document.getElementById('status').textContent = '🎉 تم كشف إجابات جميع اللاعبين ومقارنة النقاط!';
@@ -1384,10 +1465,15 @@
     if (!room) return;
 
     const nextL = window.atobisLetters[Math.floor(Math.random() * window.atobisLetters.length)];
+    stopSharedBusCountdown();
+    busRevealTriggeredForStamp = 0;
     const updates = {
       letter: nextL,
       round: (room.round || 1) + 1,
-      status: 'playing'
+      status: 'playing',
+      busCompletedBy: null,
+      busCompletedByName: null,
+      busStartedAt: null
     };
 
     Object.keys(room.players || {}).forEach(pid => {
@@ -4154,6 +4240,11 @@ finishBtn.onclick = () => {
   }
 
   if (roundFinished) return;
+  const missingSolo = ids.filter(cat => !document.getElementById(cat).value.trim());
+  if (missingSolo.length > 0) {
+    alert(`لازم تملي كل الخانات الأول قبل ما تدوس "أتوبيس كومبليت"! الخانات الناقصة: ${missingSolo.map(c => catLabels[c]).join('، ')}`);
+    return;
+  }
   const currentLetter = letter.textContent;
 
   const playerAnswers = {};

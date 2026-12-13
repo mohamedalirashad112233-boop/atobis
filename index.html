@@ -1201,22 +1201,28 @@
       perCatPoints[pid] = {};
     });
 
-    // حساب النقاط لكل فئة بمقارنة إجابات جميع اللاعبين
-    window.atobisIds.forEach(cat => {
+    // حساب النقاط لكل فئة بمقارنة إجابات جميع اللاعبين والتحقق من مطابقة الفئة
+    window.atobisIds.forEach((cat, catIdx) => {
       const freq = {};
+      const validityMap = {};
+
       playerIds.forEach(pid => {
         const ans = (playersObj[pid].answers?.[cat] || '').trim();
-        if (ans && window.startsWithLetter(ans, currentLetter)) {
+        const rejected = Boolean(playersObj[pid].rejected?.[cat]);
+        const check = window.isValidCategoryAnswer(ans, currentLetter, catIdx, rejected);
+        validityMap[pid] = check;
+        if (check.valid) {
           const norm = window.normalizeArabic(ans);
           freq[norm] = (freq[norm] || 0) + 1;
         }
       });
 
       playerIds.forEach(pid => {
-        const ans = (playersObj[pid].answers?.[cat] || '').trim();
-        if (!ans || !window.startsWithLetter(ans, currentLetter)) {
+        const check = validityMap[pid];
+        if (!check.valid) {
           perCatPoints[pid][cat] = 0;
         } else {
+          const ans = (playersObj[pid].answers?.[cat] || '').trim();
           const norm = window.normalizeArabic(ans);
           const pts = freq[norm] > 1 ? 5 : 10;
           perCatPoints[pid][cat] = pts;
@@ -1257,17 +1263,22 @@
         const badge = document.getElementById('earned-' + cat);
         const ans = me.answers[cat] || '';
         const pts = me.catPoints[cat] ?? 0;
+        const catIdx = window.atobisIds.indexOf(cat);
+        const check = window.isValidCategoryAnswer(ans, room.letter, catIdx, Boolean(me.rejected?.[cat]));
         if (!ans) {
           badge.textContent = '0 نقطة (خانة فارغة)';
           badge.style.color = '#ff7675';
-        } else if (pts === 0) {
+        } else if (!check.valid && check.reason === 'wrong_letter') {
           badge.textContent = `0 نقطة (لا تبدأ بحرف ${room.letter})`;
+          badge.style.color = '#ff7675';
+        } else if (!check.valid) {
+          badge.textContent = `0 نقطة (كلمة غير مناسبة لفئة ${window.atobisCatLabels[cat]})`;
           badge.style.color = '#ff7675';
         } else if (pts === 5) {
           badge.textContent = '5 نقاط (مكررة مع لاعب آخر)';
           badge.style.color = '#ffeaa7';
         } else {
-          badge.textContent = '10 نقاط (إجابة متفردة)';
+          badge.textContent = '10 نقاط (إجابة صحيحة ومختلفة)';
           badge.style.color = '#55efc4';
         }
         badge.classList.add('visible');
@@ -1311,7 +1322,13 @@
       entries.forEach(p => {
         const ans = p.answers[cat] || '—';
         const pts = p.catPoints[cat] ?? 0;
-        tbody += `<td>${ans} <span style="color:#74b9ff;font-size:11px;">(${pts} ن)</span></td>`;
+        const isRejected = Boolean(p.rejected?.[cat]);
+        const canJudge = (room.hostId === myPlayerId || p.id !== myPlayerId) && p.answers?.[cat];
+        const judgeBtn = canJudge
+          ? `<button type="button" data-judge-pid="${p.id}" data-judge-cat="${cat}" style="padding:2px 7px;font-size:11px;margin-right:4px;border-radius:7px;background:${isRejected ? '#00b894' : '#d63031'};">${isRejected ? 'قبول' : 'غلط'}</button>`
+          : '';
+        const strikeStyle = isRejected ? 'text-decoration:line-through;color:#ff7675;' : '';
+        tbody += `<td><span style="${strikeStyle}">${ans}</span> <span style="color:#74b9ff;font-size:11px;">(${pts} ن)</span>${judgeBtn}</td>`;
       });
       tbody += '</tr>';
     });
@@ -1322,6 +1339,31 @@
     tfoot += '</tr></tfoot>';
 
     historyTable.innerHTML = thead + tbody + tfoot;
+
+    historyTable.querySelectorAll('button[data-judge-pid]').forEach(btn => {
+      btn.onclick = async () => {
+        const targetPid = btn.getAttribute('data-judge-pid');
+        const targetCat = btn.getAttribute('data-judge-cat');
+        const currentRejected = Boolean(playersObj[targetPid]?.rejected?.[targetCat]);
+        // إعادة خصم نقاط الجولة السابقة قبل إعادة الحساب حتى لا يتراكم المجموع بالخطأ
+        const resetTotals = {};
+        playerIds.forEach(pid => {
+          resetTotals[pid] = Math.max(0, Number(playersObj[pid].totalScore || 0) - Number(playersObj[pid].roundScore || 0));
+        });
+        await update(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}/players/${targetPid}/rejected`), {
+          [targetCat]: !currentRejected
+        });
+        const freshSnap = await get(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`));
+        if (freshSnap.exists()) {
+          const freshRoom = freshSnap.val();
+          playerIds.forEach(pid => {
+            freshRoom.players[pid].totalScore = resetTotals[pid];
+          });
+          await revealOnlineRoundResults(freshRoom);
+        }
+      };
+    });
+
     document.getElementById('scoreboard').classList.add('visible');
     document.getElementById('status').textContent = '🎉 تم كشف إجابات جميع اللاعبين ومقارنة النقاط!';
   }
@@ -1626,6 +1668,59 @@ const catLabels = {
   food: '🍎 أكلة'
 };
 window.atobisCatLabels = catLabels;
+
+// قاموس الكلمات المعتمد لكل حرف وفئة (ولد، بنت، جماد، حيوان، نبات، أكلة)
+window.atobisWords = words;
+
+function getNormalizedCategorySet(letter, catIndex) {
+  const row = words[letter] || [];
+  const list = row[catIndex] || [];
+  const set = new Set();
+  list.forEach(w => {
+    const n = normalizeArabic(w);
+    if (n) set.add(n);
+  });
+  return set;
+}
+
+// التحقق من صحة الكلمة من حيث:
+// 1. غير فارغة وطولها مناسب (حرفان على الأقل غالباً، أو حرف واحد فقط إذا كان ضمن القاموس)
+// 2. تبدأ بالحرف المطلوب
+// 3. تندرج ضمن الفئة (إما موجودة في قاموس الفئة للحرف، أو كلمة عربية مقبولة لم يرفضها اللاعبون في الأونلاين)
+function isValidCategoryAnswer(rawAns, targetLetter, catIndex, rejectedByPlayers = false) {
+  const ans = String(rawAns || '').trim();
+  if (!ans) return { valid: false, reason: 'empty' };
+  if (!startsWithLetter(ans, targetLetter)) {
+    return { valid: false, reason: 'wrong_letter' };
+  }
+  if (rejectedByPlayers) {
+    return { valid: false, reason: 'rejected' };
+  }
+
+  // رفض الرموز أو الأرقام أو الحروف العشوائية المكررة مثل "ججج" أو "123"
+  const cleanArabicOnly = ans.replace(/[\s\u064B-\u065F\u0670]/g, '');
+  if (!/^[\u0621-\u064A]+$/.test(cleanArabicOnly)) {
+    return { valid: false, reason: 'non_arabic' };
+  }
+
+  const normAns = normalizeArabic(ans);
+  const dictSet = getNormalizedCategorySet(targetLetter, catIndex);
+
+  if (dictSet.has(normAns)) {
+    return { valid: true, reason: 'dict_match', inDict: true };
+  }
+
+  // إذا لم تكن في القاموس الصغير: نتحقق أنها كلمة معقولة وليست مجرد حروف مكررة عشوائية (مثل "ججج" أو "ببب")
+  const uniqueChars = new Set([...cleanArabicOnly]);
+  if (cleanArabicOnly.length < 2 || uniqueChars.size === 1) {
+    return { valid: false, reason: 'invalid_word' };
+  }
+
+  return { valid: true, reason: 'custom_word', inDict: false };
+}
+
+window.isValidCategoryAnswer = isValidCategoryAnswer;
+
 
 const fields = ids.map(x => document.getElementById(x));
 const letter = document.getElementById('letter');
@@ -2155,25 +2250,27 @@ function evaluateRound(currentLetter, playerAnswers, botsList) {
   const playerPointsByCat = {};
   let playerRoundTotal = 0;
 
-  ids.forEach(cat => {
+  ids.forEach((cat, catIdx) => {
     const validNormCounts = {};
     const pAns = playerAnswers[cat];
-    const pValid = pAns.length > 0 && startsWithLetter(pAns, currentLetter);
-    if (pValid) {
+    const pCheck = isValidCategoryAnswer(pAns, currentLetter, catIdx, false);
+    if (pCheck.valid) {
       const norm = normalizeArabic(pAns);
       validNormCounts[norm] = (validNormCounts[norm] || 0) + 1;
     }
 
+    const botChecks = {};
     botsList.forEach(bot => {
       const bAns = (bot.answers[cat] || '').trim();
-      const bValid = bAns.length > 0 && startsWithLetter(bAns, currentLetter);
-      if (bValid) {
+      const bCheck = isValidCategoryAnswer(bAns, currentLetter, catIdx, false);
+      botChecks[bot.id] = bCheck;
+      if (bCheck.valid) {
         const norm = normalizeArabic(bAns);
         validNormCounts[norm] = (validNormCounts[norm] || 0) + 1;
       }
     });
 
-    if (!pValid) {
+    if (!pCheck.valid) {
       playerPointsByCat[cat] = 0;
     } else {
       const norm = normalizeArabic(pAns);
@@ -2184,11 +2281,11 @@ function evaluateRound(currentLetter, playerAnswers, botsList) {
     playerRoundTotal += playerPointsByCat[cat];
 
     botsList.forEach(bot => {
-      const bAns = (bot.answers[cat] || '').trim();
-      const bValid = bAns.length > 0 && startsWithLetter(bAns, currentLetter);
-      if (!bValid) {
+      const bCheck = botChecks[bot.id];
+      if (!bCheck.valid) {
         bot.points[cat] = 0;
       } else {
+        const bAns = (bot.answers[cat] || '').trim();
         const norm = normalizeArabic(bAns);
         bot.points[cat] = validNormCounts[norm] > 1 ? 5 : 10;
       }
@@ -2291,19 +2388,22 @@ finishBtn.onclick = () => {
   let playerRoundTotal = 0;
 
   if (selectedBotCount === 0) {
-    ids.forEach(cat => {
+    ids.forEach((cat, catIdx) => {
       const ans = playerAnswers[cat];
-      const valid = ans.length > 0 && startsWithLetter(ans, currentLetter);
+      const check = isValidCategoryAnswer(ans, currentLetter, catIdx, false);
       const chosenScore = Number(document.getElementById('score-' + cat).value) || 0;
-      const pts = valid ? chosenScore : 0;
+      const pts = check.valid ? chosenScore : 0;
       playerRoundTotal += pts;
 
       const badge = document.getElementById('earned-' + cat);
       if (!ans) {
         badge.textContent = '0 نقطة (خانة فارغة)';
         badge.style.color = '#ff7675';
-      } else if (!valid) {
+      } else if (!check.valid && check.reason === 'wrong_letter') {
         badge.textContent = `0 نقطة (لا تبدأ بحرف ${currentLetter})`;
+        badge.style.color = '#ff7675';
+      } else if (!check.valid) {
+        badge.textContent = `0 نقطة (غير مناسبة لفئة ${catLabels[cat]})`;
         badge.style.color = '#ff7675';
       } else {
         badge.textContent = `${pts} نقاط (صحيحة)`;
@@ -2317,15 +2417,19 @@ finishBtn.onclick = () => {
     const res = evaluateRound(currentLetter, playerAnswers, currentBotsData);
     playerRoundTotal = res.playerRoundTotal;
 
-    ids.forEach(cat => {
+    ids.forEach((cat, catIdx) => {
       const badge = document.getElementById('earned-' + cat);
       const ans = playerAnswers[cat];
+      const check = isValidCategoryAnswer(ans, currentLetter, catIdx, false);
       const pts = res.playerPointsByCat[cat];
       if (!ans) {
         badge.textContent = '0 نقطة (خانة فارغة)';
         badge.style.color = '#ff7675';
-      } else if (pts === 0) {
+      } else if (!check.valid && check.reason === 'wrong_letter') {
         badge.textContent = `0 نقطة (لا تبدأ بحرف ${currentLetter})`;
+        badge.style.color = '#ff7675';
+      } else if (!check.valid) {
+        badge.textContent = `0 نقطة (غير مناسبة لفئة ${catLabels[cat]})`;
         badge.style.color = '#ff7675';
       } else if (pts === 5) {
         badge.textContent = '5 نقاط (إجابة مطابقة لمنافس)';

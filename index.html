@@ -1,0 +1,2496 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اتوبيس كوبليت - أونلاين على نفس الشبكة</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: Tahoma, Arial;
+    background: radial-gradient(circle at top, #26345b, #101525 65%);
+    color: white;
+    min-height: 100vh;
+  }
+  main { max-width: 860px; margin: auto; }
+  .top { text-align: center; margin-bottom: 20px; }
+  h1 { font-size: clamp(28px, 6vw, 42px); margin: 8px; }
+  .sub, .hint, .scorelabel { color: #aeb8d2; }
+  .panel {
+    background: #1b2540;
+    border: 1px solid #ffffff20;
+    border-radius: 22px;
+    padding: 20px;
+  }
+  .letterbox { text-align: center; }
+  .letter {
+    font-size: 76px;
+    font-weight: bold;
+    background: linear-gradient(135deg, #8b7cff, #4db8ff);
+    width: 116px;
+    height: 116px;
+    border-radius: 28px;
+    display: grid;
+    place-items: center;
+    margin: 12px auto;
+  }
+  .letter.animate { animation: pop .65s cubic-bezier(.2, .8, .2, 1); }
+  .letter.spinning {
+    animation: letterSpin 0.1s ease-in-out infinite;
+    filter: brightness(1.2) saturate(1.3);
+    box-shadow: 0 0 22px #8b7cff88, 0 0 40px #4db8ff44;
+  }
+  @keyframes pop {
+    0% { transform: scale(.4) rotate(-18deg); opacity: .2; filter: blur(5px); }
+    55% { transform: scale(1.18) rotate(7deg); }
+    100% { transform: scale(1) rotate(0); opacity: 1; filter: blur(0); }
+  }
+  @keyframes letterSpin {
+    0%   { transform: scale(0.92) rotate(-8deg); }
+    50%  { transform: scale(1.12) rotate(8deg); }
+    100% { transform: scale(0.92) rotate(-8deg); }
+  }
+  @keyframes slideFadeIn {
+    0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  button {
+    border: 0;
+    border-radius: 13px;
+    padding: 13px 18px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    background: #8b7cff;
+    color: white;
+    transition: transform .12s ease, opacity .2s ease, box-shadow .2s ease;
+  }
+  button:hover:not(:disabled) { opacity: 0.94; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .secondary { background: #34415f; }
+  .help { background: linear-gradient(135deg, #16a085, #24b78b); }
+  .finish-btn { background: linear-gradient(135deg, #f39c12, #e67e22); }
+  .new-round-btn { background: linear-gradient(135deg, #0984e3, #00cec9); }
+  .reset-series-btn { background: linear-gradient(135deg, #d63031, #e17055); }
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  /* شريط اختيار وضع اللعب (أونلاين نفس الشبكة أو فردي/بوتات) */
+  .mode-switcher {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .mode-tab {
+    background: #111a30;
+    border: 1px solid #526080;
+    color: #aeb8d2;
+    padding: 10px 18px;
+    border-radius: 14px;
+    font-size: 15px;
+  }
+  .mode-tab.active {
+    background: linear-gradient(135deg, #0984e3, #8b7cff);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 0 15px #4db8ff55;
+  }
+
+  /* صندوق اللعب الأونلاين على نفس الشبكة */
+  .lan-box {
+    background: #111a30;
+    border: 1px solid #00cec955;
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .lan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .lan-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #55efc4;
+  }
+  .net-badge {
+    background: #1b2540;
+    border: 1px solid #00cec944;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #81ecec;
+  }
+  .lan-form-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .lan-form-row input {
+    max-width: 200px;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  .nearby-rooms {
+    background: #16213e;
+    border-radius: 13px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .nearby-rooms-title {
+    font-size: 13px;
+    color: #aeb8d2;
+    margin-bottom: 8px;
+  }
+  .room-chip-list {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .room-chip {
+    background: #26345b;
+    border: 1px solid #4db8ff55;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .active-room-panel {
+    display: none;
+    background: #16213e;
+    border: 1px solid #8b7cff55;
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .active-room-panel.visible { display: block; animation: slideFadeIn .3s ease; }
+  .room-info-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .room-code-display {
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffeaa7;
+    background: #111a30;
+    padding: 6px 14px;
+    border-radius: 10px;
+    letter-spacing: 2px;
+  }
+  .players-roster {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .player-badge {
+    background: #1b2540;
+    border: 1px solid #ffffff1a;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .player-badge.done {
+    border-color: #55efc4;
+    color: #55efc4;
+  }
+  .config-warning {
+    background: #3d2424;
+    border: 1px solid #ff7675;
+    color: #fab1a0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  /* صندوق إعداد المنافسة واختيار عدد البوتات وعدد الجولات */
+  .setup-box {
+    background: #111a30;
+    border: 1px solid #8b7cff44;
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .setup-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #b9f3d0;
+    margin-bottom: 12px;
+  }
+  .setup-controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .control-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #1b2540;
+    border: 1px solid #526080;
+    padding: 8px 14px;
+    border-radius: 13px;
+  }
+  .control-pill label {
+    margin: 0;
+    font-size: 14px;
+    color: #aeb8d2;
+  }
+  .control-pill select {
+    width: auto;
+    padding: 6px 10px;
+    font-size: 15px;
+    border-radius: 9px;
+    background: #111a30;
+  }
+  .bot-count-pills {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .count-pill {
+    padding: 7px 12px;
+    font-size: 13px;
+    border-radius: 10px;
+    background: #26345b;
+    border: 1px solid #526080;
+    color: #aeb8d2;
+  }
+  .count-pill.selected {
+    background: linear-gradient(135deg, #8b7cff, #4db8ff);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 0 12px #8b7cff55;
+  }
+
+  /* شريط تقدم الجولات */
+  .round-progress-bar {
+    margin-top: 14px;
+    background: #1b2540;
+    border: 1px solid #ffffff1a;
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .round-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #ffeaa7;
+  }
+  .round-dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .round-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #111a30;
+    border: 1px solid #526080;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: bold;
+    color: #aeb8d2;
+  }
+  .round-dot.active {
+    border-color: #4db8ff;
+    background: #26345b;
+    color: white;
+    box-shadow: 0 0 10px #4db8ff55;
+  }
+  .round-dot.done {
+    background: linear-gradient(135deg, #16a085, #24b78b);
+    border-color: transparent;
+    color: white;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .entry {
+    background: #111a30;
+    border: 1px solid #ffffff15;
+    border-radius: 15px;
+    padding: 12px;
+  }
+  label { display: block; font-weight: bold; margin-bottom: 9px; }
+  .entryrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 8px;
+    align-items: end;
+  }
+  .entryrow.no-score-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  input, select {
+    width: 100%;
+    padding: 12px 8px;
+    border-radius: 11px;
+    border: 1px solid #526080;
+    background: #111a30;
+    color: white;
+    font-size: 16px;
+    min-width: 0;
+  }
+  input:disabled, select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .scorelabel { text-align: center; font-size: 12px; margin-bottom: 5px; }
+  .player-earned {
+    display: none;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #55efc4;
+    text-align: left;
+  }
+  .player-earned.visible { display: block; animation: slideFadeIn .3s ease; }
+
+  #status {
+    text-align: center;
+    color: #b9f3d0;
+    margin-top: 14px;
+    min-height: 22px;
+    line-height: 1.7;
+  }
+
+  /* لوحات البوتات القابلة للطي والفتح */
+  .bots-section {
+    margin-top: 22px;
+    display: none;
+  }
+  .bots-section.visible { display: block; }
+  .bots-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .bots-header-bar h2 {
+    margin: 0;
+    font-size: 18px;
+    color: #74b9ff;
+  }
+  .bots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
+  }
+  .bot-card {
+    background: #111a30;
+    border-radius: 16px;
+    border: 1px solid #ffffff1a;
+    overflow: hidden;
+    animation: slideFadeIn .35s ease;
+  }
+  .bot-card.bot-1 { border-top: 4px solid #ff6b6b; }
+  .bot-card.bot-2 { border-top: 4px solid #00cec9; }
+  .bot-card.bot-3 { border-top: 4px solid #fdcb6e; }
+  .bot-card.bot-4 { border-top: 4px solid #a29bfe; }
+
+  .bot-card-header {
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    background: #16213e;
+    user-select: none;
+  }
+  .bot-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    font-size: 16px;
+  }
+  .bot-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .bot-1 .bot-dot { background: #ff6b6b; }
+  .bot-2 .bot-dot { background: #00cec9; }
+  .bot-3 .bot-dot { background: #fdcb6e; }
+  .bot-4 .bot-dot { background: #a29bfe; }
+
+  .bot-score-pill {
+    background: #26345b;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #ffeaa7;
+  }
+  .bot-toggle-icon {
+    font-size: 13px;
+    color: #aeb8d2;
+    margin-right: 6px;
+    transition: transform .25s ease;
+  }
+  .bot-card.collapsed .bot-toggle-icon {
+    transform: rotate(90deg);
+  }
+  .bot-card-body {
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid #ffffff12;
+  }
+  .bot-card.collapsed .bot-card-body {
+    display: none;
+  }
+
+  .bot-diff-select {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 8px;
+    background: #111a30;
+    border: 1px solid #526080;
+    color: #ffeaa7;
+    cursor: pointer;
+  }
+  .bot-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #16213e;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #aeb8d2;
+    margin-bottom: 4px;
+  }
+
+  .bot-cat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1b2540;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .bot-cat-row.revealed {
+    animation: slideFadeIn .35s ease;
+  }
+  .bot-cat-name { color: #aeb8d2; font-size: 13px; }
+  .bot-cat-ans { font-weight: bold; color: white; }
+  .bot-cat-pts {
+    font-size: 12px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: #111a30;
+    color: #74b9ff;
+    margin-right: 6px;
+  }
+
+  /* لوحة النتائج النهائية وإعلان الفائز */
+  .scoreboard {
+    display: none;
+    margin-top: 20px;
+    background: #111a30;
+    border: 1px solid #8b7cff55;
+    border-radius: 18px;
+    padding: 18px;
+    text-align: center;
+  }
+  .scoreboard.visible {
+    display: block;
+    animation: slideFadeIn .45s ease;
+  }
+  .scoreboard.grand-finale {
+    border: 2px solid #ffeaa7;
+    background: radial-gradient(circle at top, #2c254a, #111a30 75%);
+    box-shadow: 0 0 28px #ffeaa733;
+  }
+  .winner-banner {
+    background: linear-gradient(135deg, #26345b, #1b2540);
+    border: 1px solid #ffeaa755;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffeaa7;
+    animation: pop .55s ease;
+  }
+  .grand-finale .winner-banner {
+    background: linear-gradient(135deg, #f39c12, #d35400);
+    color: #fff;
+    font-size: 20px;
+    border-color: #ffeaa7;
+  }
+  .standings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .standing-card {
+    background: #1b2540;
+    border: 1px solid #ffffff18;
+    border-radius: 13px;
+    padding: 10px;
+  }
+  .standing-card.top-winner {
+    border-color: #ffeaa7;
+    box-shadow: 0 0 14px #ffeaa733;
+  }
+  .standing-name { font-size: 14px; color: #aeb8d2; margin-bottom: 4px; }
+  .standing-pts { font-size: 22px; font-weight: bold; color: #55efc4; }
+  .standing-total { font-size: 13px; font-weight: bold; color: #ffeaa7; margin-top: 4px; }
+
+  /* سجل تفصيل الجولات والمقارنة بين اللاعبين */
+  .history-wrap {
+    margin-top: 16px;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #ffffff18;
+  }
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #16213e;
+  }
+  .history-table th, .history-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #ffffff12;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .history-table th {
+    background: #1b2540;
+    color: #74b9ff;
+  }
+  .history-table tfoot td {
+    background: #26345b;
+    font-weight: bold;
+    color: #ffeaa7;
+    font-size: 14px;
+  }
+
+  .hint { text-align: center; font-size: 13px; margin-top: 16px; }
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    .panel { padding: 14px; }
+    button { padding: 11px 14px; font-size: 15px; }
+  }
+</style>
+<body>
+<main>
+  <header class="top">
+    <div>🎯 لعبة الحروف</div>
+    <h1>اتوبيس كوبليت</h1>
+    <div class="sub">العب أونلاين ضد أصدقائك على نفس شبكة الواي فاي أو ضد البوتات</div>
+  </header>
+
+  <section class="panel">
+    <!-- التبديل بين وضع اللعب أونلاين على نفس الشبكة ووضع اللعب الفردي/البوتات -->
+    <div class="mode-switcher">
+      <button type="button" class="mode-tab active" id="tab-lan">📡 لعب جماعي (نفس شبكة الإنترنت)</button>
+      <button type="button" class="mode-tab" id="tab-solo">🤖 لعب فردي / ضد البوتات</button>
+    </div>
+
+    <!-- قسم اللعب الجماعي على نفس الشبكة -->
+    <div class="lan-box" id="lan-box">
+      <div class="lan-header">
+        <span class="lan-title">📡 غرف نفس شبكة الإنترنت (Wi-Fi)</span>
+        <span class="net-badge" id="net-status-badge">🔍 جاري فحص الشبكة...</span>
+      </div>
+
+      <div class="config-warning" id="firebase-config-warning" style="display:none;">
+        ⚠️ <strong>مطلوب خطوة واحدة لتفعيل الأونلاين:</strong> افتح الملف وألصق بيانات مشروعك من Firebase داخل <code>firebaseConfig</code> في الكود، ثم ارفع الملف أونلاين.
+      </div>
+
+      <!-- شاشة إنشاء / الانضمام لغرفة -->
+      <div id="lobby-controls">
+        <div class="lan-form-row">
+          <input id="player-name-input" placeholder="اكتب اسمك (مثلاً: محمد)" maxlength="18">
+          <button type="button" class="help" id="create-room-btn">➕ إنشاء غرفة جديدة</button>
+        </div>
+        <div class="lan-form-row">
+          <input id="join-code-input" placeholder="كود الغرفة (مثلاً: A7K2)" maxlength="6" style="text-transform:uppercase;text-align:center;">
+          <button type="button" id="join-room-btn">🚪 انضمام بالكود</button>
+        </div>
+
+        <div class="nearby-rooms">
+          <div class="nearby-rooms-title">🟢 الغرف المفتوحة حالياً على نفس شبكتك (تظهر تلقائياً):</div>
+          <div class="room-chip-list" id="nearby-rooms-list">
+            <span style="font-size:12px;color:#aeb8d2;">لا توجد غرف مفتوحة حالياً على هذه الشبكة.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- لوحة الغرفة النشطة بعد الدخول -->
+      <div class="active-room-panel" id="active-room-panel">
+        <div class="room-info-top">
+          <div>
+            <span style="font-size:13px;color:#aeb8d2;">كود الغرفة:</span>
+            <span class="room-code-display" id="active-room-code">----</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="secondary" id="copy-room-code-btn" style="padding:7px 12px;font-size:13px;">📋 نسخ الكود</button>
+            <button type="button" class="reset-series-btn" id="leave-room-btn" style="padding:7px 12px;font-size:13px;">🚪 مغادرة الغرفة</button>
+          </div>
+        </div>
+        <div style="font-size:13px;color:#b9f3d0;" id="room-role-hint"></div>
+        <div class="players-roster" id="players-roster"></div>
+      </div>
+    </div>
+
+    <!-- قسم إعداد المنافسة الفردية / البوتات -->
+    <div class="setup-box" id="solo-setup-box" style="display:none;">
+      <div class="setup-title">⚙️ إعدادات المنافسة والجولات</div>
+      <div class="setup-controls">
+        <div class="control-pill">
+          <label for="bot-count-select">🤖 البوتات:</label>
+          <select id="bot-count-select">
+            <option value="0" selected>بدون بوتات (فردي)</option>
+            <option value="1">1 بوت</option>
+            <option value="2">2 بوت</option>
+            <option value="3">3 بوتات</option>
+            <option value="4">4 بوتات</option>
+          </select>
+        </div>
+
+        <div class="bot-count-pills" aria-label="اختيار سريع لعدد البوتات">
+          <button type="button" class="count-pill selected" data-count="0">بدون بوت</button>
+          <button type="button" class="count-pill" data-count="1">1</button>
+          <button type="button" class="count-pill" data-count="2">2</button>
+          <button type="button" class="count-pill" data-count="3">3</button>
+          <button type="button" class="count-pill" data-count="4">4</button>
+        </div>
+
+        <div class="control-pill">
+          <label for="bot-difficulty">🎚️ الصعوبة:</label>
+          <select id="bot-difficulty">
+            <option value="easy">سهل</option>
+            <option value="normal">عادي</option>
+            <option value="medium" selected>متوسط</option>
+            <option value="hard">صعب</option>
+            <option value="very_hard">صعب جدا</option>
+            <option value="extreme">صعوبه قصوى</option>
+          </select>
+        </div>
+
+        <div class="control-pill">
+          <label for="rounds-mode-select">🏆 نظام الجولات:</label>
+          <select id="rounds-mode-select">
+            <option value="10" selected>بطولة 10 جولات (تجميع النقاط)</option>
+            <option value="1">جولة واحدة سريعة</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- شريط متابعة الجولات -->
+      <div class="round-progress-bar" id="round-progress-bar">
+        <div class="round-progress-top">
+          <span id="round-indicator">📍 الجولة 1 من 10</span>
+          <span id="live-leader-badge">المجموع التراكمي: أنت (0)</span>
+        </div>
+        <div class="round-dots" id="round-dots"></div>
+      </div>
+    </div>
+
+    <div class="letterbox">
+      الحرف المطلوب <span id="online-round-badge" style="color:#ffeaa7;font-weight:bold;"></span>
+      <div class="letter" id="letter">ا</div>
+      <div class="actions">
+        <button id="random">🎲 اختار حرف عشوائي</button>
+        <button class="secondary" id="clear">مسح الإجابات</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="entry">
+        <label for="boy">👦 ولد</label>
+        <div class="entryrow" id="row-boy">
+          <input id="boy" placeholder="اسم ولد">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-boy"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-boy"></div>
+      </div>
+
+      <div class="entry">
+        <label for="girl">👧 بنت</label>
+        <div class="entryrow" id="row-girl">
+          <input id="girl" placeholder="اسم بنت">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-girl"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-girl"></div>
+      </div>
+
+      <div class="entry">
+        <label for="object">📦 جماد</label>
+        <div class="entryrow" id="row-object">
+          <input id="object" placeholder="شيء أو غرض">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-object"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-object"></div>
+      </div>
+
+      <div class="entry">
+        <label for="animal">🐾 حيوان</label>
+        <div class="entryrow" id="row-animal">
+          <input id="animal" placeholder="اسم حيوان">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-animal"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-animal"></div>
+      </div>
+
+      <div class="entry">
+        <label for="plant">🌿 نبات</label>
+        <div class="entryrow" id="row-plant">
+          <input id="plant" placeholder="اسم نبات">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-plant"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-plant"></div>
+      </div>
+
+      <div class="entry">
+        <label for="food">🍎 أكلة</label>
+        <div class="entryrow" id="row-food">
+          <input id="food" placeholder="اسم أكلة">
+          <div class="score-col">
+            <div class="scorelabel">النقاط</div>
+            <select id="score-food"><option value="5">٥</option><option value="10" selected>١٠</option></select>
+          </div>
+        </div>
+        <div class="player-earned" id="earned-food"></div>
+      </div>
+    </div>
+
+    <div id="status" aria-live="polite"></div>
+
+    <div class="actions" style="margin-top:18px">
+      <button id="check">✅ تحقق من الإجابات</button>
+      <button class="finish-btn" id="finish-round">🏁 أتوبيس كومبليت (إنهاء الجولة)</button>
+      <button class="help" id="force-reveal-btn" style="display:none;">👁️ كشف النتائج للجميع الآن</button>
+      <button class="new-round-btn" id="new-round">➡️ الجولة التالية</button>
+      <button class="reset-series-btn" id="reset-series" style="display:none;">🔄 إعادة البطولة من البداية</button>
+    </div>
+
+    <!-- لوحات البوتات المنفصلة -->
+    <div class="bots-section" id="bots-section">
+      <div class="bots-header-bar">
+        <h2>🤖 لوحات البوتات المنافسة</h2>
+        <button type="button" class="secondary" id="toggle-all-bots" style="padding:7px 12px;font-size:13px;">طي / فتح الكل</button>
+      </div>
+      <div class="bots-grid" id="bots-grid"></div>
+    </div>
+
+    <!-- لوحة النتيجة النهائية وإعلان الفائز ومقارنة اللاعبين -->
+    <div class="scoreboard" id="scoreboard">
+      <div class="winner-banner" id="winner-banner">🏆 الفائز في الجولة</div>
+      <div class="standings-grid" id="standings-grid"></div>
+      <div class="history-wrap" id="history-wrap" style="display:none;">
+        <table class="history-table" id="history-table"></table>
+      </div>
+    </div>
+
+    <div class="hint">في اللعب الجماعي: تأكد أن جميع اللاعبين متصلون بنفس شبكة الواي فاي ليتمكنوا من رؤية الغرفة والانضمام إليها!</div>
+  </section>
+</main>
+
+<!-- مكتبات Firebase Realtime Database -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getDatabase, ref, set, get, update, remove, onValue, off, onDisconnect
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  // =========================================================================
+  // 1. ألصق هنا إعدادات مشروعك من Firebase Console (Project Settings -> Web App)
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyD8oflMTjpo-aj54dQurDfX3BrSVSlHssM",
+    authDomain: "atobis-game-f4f57.firebaseapp.com",
+    databaseURL: "https://atobis-game-f4f57-default-rtdb.firebaseio.com",
+    projectId: "atobis-game-f4f57",
+    storageBucket: "atobis-game-f4f57.firebasestorage.app",
+    messagingSenderId: "1060931190639",
+    appId: "1:1060931190639:web:a3baaabd294321f26e729a",
+    measurementId: "G-SL48PPFZRN"
+  };
+
+  const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("YOUR_API_KEY");
+  let db = null;
+
+  if (isFirebaseConfigured) {
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+  } else {
+    document.getElementById('firebase-config-warning').style.display = 'block';
+  }
+
+  // معرّف فريد لكل متصفح/موبايل
+  let myPlayerId = localStorage.getItem('atobis_player_id');
+  if (!myPlayerId) {
+    myPlayerId = 'p_' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem('atobis_player_id', myPlayerId);
+  }
+
+  let currentNetworkKey = null;
+  let activeRoomCode = null;
+  let roomListenerRef = null;
+  let networkRoomsListenerRef = null;
+  let lastSyncedRound = 0;
+  let lastSyncedLetter = '';
+  let lastSyncedStatus = '';
+
+  const netStatusBadge = document.getElementById('net-status-badge');
+  const nearbyRoomsList = document.getElementById('nearby-rooms-list');
+  const lobbyControls = document.getElementById('lobby-controls');
+  const activeRoomPanel = document.getElementById('active-room-panel');
+  const activeRoomCodeEl = document.getElementById('active-room-code');
+  const playersRosterEl = document.getElementById('players-roster');
+  const roomRoleHintEl = document.getElementById('room-role-hint');
+  const forceRevealBtn = document.getElementById('force-reveal-btn');
+  const onlineRoundBadge = document.getElementById('online-round-badge');
+
+  // جلب بصمة شبكة الإنترنت الحالية (Public IP) لحصر الغرف في نفس الشبكة
+  async function detectNetworkKey() {
+    try {
+      const res = await fetch('https://api.ipify.org?format=json');
+      const data = await res.json();
+      const rawIp = String(data.ip || '').trim();
+      if (!rawIp) throw new Error('No IP');
+      currentNetworkKey = 'net_' + rawIp.replace(/[.#$/[\]:]/g, '_');
+      netStatusBadge.textContent = `🟢 متصل بالشبكة (${rawIp})`;
+      listenToSameNetworkRooms();
+    } catch (e) {
+      currentNetworkKey = 'net_shared_fallback';
+      netStatusBadge.textContent = '🟡 تعذر قراءة IP الشبكة بدقة';
+      listenToSameNetworkRooms();
+    }
+  }
+
+  function listenToSameNetworkRooms() {
+    if (!db || !currentNetworkKey) return;
+    if (networkRoomsListenerRef) off(networkRoomsListenerRef);
+
+    networkRoomsListenerRef = ref(db, `networkRooms/${currentNetworkKey}`);
+    onValue(networkRoomsListenerRef, (snapshot) => {
+      const rooms = snapshot.val();
+      nearbyRoomsList.innerHTML = '';
+      if (!rooms) {
+        nearbyRoomsList.innerHTML = '<span style="font-size:12px;color:#aeb8d2;">لا توجد غرف مفتوحة حالياً على هذه الشبكة. أنشئ غرفة لبدء اللعب!</span>';
+        return;
+      }
+
+      let count = 0;
+      Object.entries(rooms).forEach(([code, roomData]) => {
+        const playersObj = roomData.players || {};
+        const playerNames = Object.values(playersObj).map(p => p.name).filter(Boolean);
+        if (playerNames.length === 0) return;
+        count++;
+
+        const chip = document.createElement('div');
+        chip.className = 'room-chip';
+        chip.innerHTML = `
+          <span>غرفة <strong>${code}</strong> (${playerNames.length} لاعب: ${playerNames.join('، ')})</span>
+          <button type="button" style="padding:5px 10px;font-size:12px;" data-join-code="${code}">انضمام</button>
+        `;
+        chip.querySelector('button').onclick = () => joinRoomByCode(code);
+        nearbyRoomsList.appendChild(chip);
+      });
+
+      if (count === 0) {
+        nearbyRoomsList.innerHTML = '<span style="font-size:12px;color:#aeb8d2;">لا توجد غرف نشطة حالياً على نفس الشبكة.</span>';
+      }
+    });
+  }
+
+  function generateRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  }
+
+  function getPlayerName() {
+    const inp = document.getElementById('player-name-input').value.trim();
+    if (inp) {
+      localStorage.setItem('atobis_player_name', inp);
+      return inp;
+    }
+    return localStorage.getItem('atobis_player_name') || ('لاعب_' + myPlayerId.slice(-3));
+  }
+
+  // استرجاع الاسم المحفوظ إن وجد
+  const savedName = localStorage.getItem('atobis_player_name');
+  if (savedName) document.getElementById('player-name-input').value = savedName;
+
+  async function createOnlineRoom() {
+    if (!db) {
+      alert('يرجى وضع بيانات Firebase في الكود أولاً لتفعيل اللعب الأونلاين.');
+      return;
+    }
+    if (!currentNetworkKey) await detectNetworkKey();
+
+    const playerName = getPlayerName();
+    const code = generateRoomCode();
+    const firstLetter = window.atobisLetters[Math.floor(Math.random() * window.atobisLetters.length)];
+
+    const roomPath = `networkRooms/${currentNetworkKey}/${code}`;
+    await set(ref(db, roomPath), {
+      hostId: myPlayerId,
+      letter: firstLetter,
+      round: 1,
+      status: 'playing',
+      createdAt: Date.now(),
+      players: {
+        [myPlayerId]: {
+          name: playerName,
+          finished: false,
+          totalScore: 0,
+          roundScore: 0,
+          answers: {}
+        }
+      }
+    });
+
+    // حذف اللاعب تلقائياً عند إغلاق الصفحة
+    onDisconnect(ref(db, `${roomPath}/players/${myPlayerId}`)).remove();
+    enterRoomUI(code);
+  }
+
+  async function joinRoomByCode(rawCode) {
+    if (!db) {
+      alert('يرجى وضع بيانات Firebase في الكود أولاً لتفعيل اللعب الأونلاين.');
+      return;
+    }
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) {
+      alert('اكتب كود الغرفة أولاً.');
+      return;
+    }
+    if (!currentNetworkKey) await detectNetworkKey();
+
+    const roomPath = `networkRooms/${currentNetworkKey}/${code}`;
+    const snap = await get(ref(db, roomPath));
+
+    if (!snap.exists()) {
+      alert('لم يتم العثور على هذه الغرفة على نفس شبكة الإنترنت الخاصة بك! تأكد أنكما متصلان بنفس الواي فاي وأن الكود صحيح.');
+      return;
+    }
+
+    const playerName = getPlayerName();
+    const existingPlayer = snap.val()?.players?.[myPlayerId];
+
+    await update(ref(db, `${roomPath}/players/${myPlayerId}`), {
+      name: playerName,
+      finished: false,
+      totalScore: existingPlayer?.totalScore || 0,
+      roundScore: 0,
+      answers: {}
+    });
+
+    onDisconnect(ref(db, `${roomPath}/players/${myPlayerId}`)).remove();
+    enterRoomUI(code);
+  }
+
+  function enterRoomUI(code) {
+    activeRoomCode = code;
+    lobbyControls.style.display = 'none';
+    activeRoomPanel.classList.add('visible');
+    activeRoomCodeEl.textContent = code;
+    lastSyncedRound = 0;
+    lastSyncedLetter = '';
+    lastSyncedStatus = '';
+
+    const roomPath = `networkRooms/${currentNetworkKey}/${code}`;
+    if (roomListenerRef) off(roomListenerRef);
+    roomListenerRef = ref(db, roomPath);
+
+    onValue(roomListenerRef, (snapshot) => {
+      const room = snapshot.val();
+      if (!room) {
+        leaveOnlineRoom(true);
+        return;
+      }
+      syncOnlineRoomState(room);
+    });
+  }
+
+  async function leaveOnlineRoom(alreadyDeleted = false) {
+    if (roomListenerRef) {
+      off(roomListenerRef);
+      roomListenerRef = null;
+    }
+    if (!alreadyDeleted && db && currentNetworkKey && activeRoomCode) {
+      const roomPath = `networkRooms/${currentNetworkKey}/${activeRoomCode}`;
+      await remove(ref(db, `${roomPath}/players/${myPlayerId}`));
+      const remaining = await get(ref(db, `${roomPath}/players`));
+      if (!remaining.exists()) {
+        await remove(ref(db, roomPath));
+      }
+    }
+    activeRoomCode = null;
+    activeRoomPanel.classList.remove('visible');
+    lobbyControls.style.display = 'block';
+    onlineRoundBadge.textContent = '';
+    forceRevealBtn.style.display = 'none';
+    window.resetLocalUIForOnline();
+  }
+
+  function syncOnlineRoomState(room) {
+    const isHost = room.hostId === myPlayerId;
+    const playersObj = room.players || {};
+    const playerEntries = Object.entries(playersObj);
+    const me = playersObj[myPlayerId];
+
+    roomRoleHintEl.textContent = isHost
+      ? '👑 أنت منشئ الغرفة (تتحكم في تغيير الحرف وبدء الجولة التالية)'
+      : '🎮 أنت لاعب في الغرفة (اكتب إجاباتك واضغط "أتوبيس كومبليت" عند الانتهاء)';
+
+    // تحديث قائمة اللاعبين المتصلين وحالتهم
+    playersRosterEl.innerHTML = '';
+    playerEntries.forEach(([pid, p]) => {
+      const badge = document.createElement('span');
+      badge.className = 'player-badge' + (p.finished ? ' done' : '');
+      const hostTag = pid === room.hostId ? '👑 ' : '';
+      const stateIcon = room.status === 'revealed'
+        ? `(${p.totalScore || 0} ن)`
+        : (p.finished ? '✅ انتهى' : '✍️ يكتب...');
+      badge.textContent = `${hostTag}${p.name} ${stateIcon}`;
+      playersRosterEl.appendChild(badge);
+    });
+
+    onlineRoundBadge.textContent = `(جولة ${room.round || 1})`;
+
+    // إذا بدأت جولة جديدة أو تغيّر الحرف
+    if (room.round !== lastSyncedRound || (room.status === 'playing' && lastSyncedStatus === 'revealed')) {
+      lastSyncedRound = room.round;
+      lastSyncedLetter = room.letter;
+      window.setLetter(room.letter, true);
+      window.prepareInputsForNewOnlineRound();
+      document.getElementById('status').textContent = `🚀 بدأت الجولة ${room.round} بحرف "${room.letter}"!`;
+    } else if (room.letter !== lastSyncedLetter) {
+      lastSyncedLetter = room.letter;
+      window.setLetter(room.letter, true);
+    }
+
+    lastSyncedStatus = room.status;
+
+    const randomBtn = document.getElementById('random');
+    const finishBtn = document.getElementById('finish-round');
+    const newRoundBtn = document.getElementById('new-round');
+    const clearBtn = document.getElementById('clear');
+
+    if (room.status === 'playing') {
+      document.getElementById('scoreboard').classList.remove('visible', 'grand-finale');
+      randomBtn.disabled = !isHost;
+      newRoundBtn.disabled = !isHost;
+      newRoundBtn.textContent = '➡️ الجولة التالية';
+
+      const myFinished = Boolean(me?.finished);
+      finishBtn.disabled = myFinished;
+      clearBtn.disabled = myFinished;
+      window.setInputsDisabled(myFinished);
+
+      // إذا أنهى جميع اللاعبين، يظهر للمضيف زر كشف النتائج أو تُكشف تلقائياً
+      const allFinished = playerEntries.length > 0 && playerEntries.every(([, p]) => p.finished);
+      if (allFinished && isHost) {
+        revealOnlineRoundResults(room);
+      } else if (myFinished) {
+        forceRevealBtn.style.display = isHost ? 'inline-block' : 'none';
+        document.getElementById('status').textContent = '⏳ تم إرسال إجاباتك! في انتظار باقي اللاعبين لإنهاء الجولة...';
+      } else {
+        forceRevealBtn.style.display = 'none';
+      }
+    } else if (room.status === 'revealed') {
+      forceRevealBtn.style.display = 'none';
+      window.setInputsDisabled(true);
+      finishBtn.disabled = true;
+      clearBtn.disabled = true;
+      randomBtn.disabled = true;
+      newRoundBtn.disabled = !isHost;
+      newRoundBtn.textContent = isHost ? '➡️ بدء الجولة التالية للجميع' : '⏳ في انتظار المضيف للجولة التالية';
+      renderOnlineScoreboard(room);
+    }
+  }
+
+  async function submitMyOnlineAnswers() {
+    if (!db || !currentNetworkKey || !activeRoomCode) return;
+    const myAnswers = {};
+    window.atobisIds.forEach(cat => {
+      myAnswers[cat] = document.getElementById(cat).value.trim();
+    });
+
+    const playerPath = `networkRooms/${currentNetworkKey}/${activeRoomCode}/players/${myPlayerId}`;
+    await update(ref(db, playerPath), {
+      answers: myAnswers,
+      finished: true
+    });
+  }
+
+  async function revealOnlineRoundResults(room) {
+    if (!db || !currentNetworkKey || !activeRoomCode) return;
+    const currentLetter = room.letter;
+    const playersObj = room.players || {};
+    const playerIds = Object.keys(playersObj);
+
+    const roundScores = {};
+    const perCatPoints = {};
+    playerIds.forEach(pid => {
+      roundScores[pid] = 0;
+      perCatPoints[pid] = {};
+    });
+
+    // حساب النقاط لكل فئة بمقارنة إجابات جميع اللاعبين
+    window.atobisIds.forEach(cat => {
+      const freq = {};
+      playerIds.forEach(pid => {
+        const ans = (playersObj[pid].answers?.[cat] || '').trim();
+        if (ans && window.startsWithLetter(ans, currentLetter)) {
+          const norm = window.normalizeArabic(ans);
+          freq[norm] = (freq[norm] || 0) + 1;
+        }
+      });
+
+      playerIds.forEach(pid => {
+        const ans = (playersObj[pid].answers?.[cat] || '').trim();
+        if (!ans || !window.startsWithLetter(ans, currentLetter)) {
+          perCatPoints[pid][cat] = 0;
+        } else {
+          const norm = window.normalizeArabic(ans);
+          const pts = freq[norm] > 1 ? 5 : 10;
+          perCatPoints[pid][cat] = pts;
+          roundScores[pid] += pts;
+        }
+      });
+    });
+
+    const updates = {};
+    updates['status'] = 'revealed';
+    playerIds.forEach(pid => {
+      const prevTotal = Number(playersObj[pid].totalScore || 0);
+      updates[`players/${pid}/roundScore`] = roundScores[pid];
+      updates[`players/${pid}/totalScore`] = prevTotal + roundScores[pid];
+      updates[`players/${pid}/catPoints`] = perCatPoints[pid];
+    });
+
+    await update(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`), updates);
+  }
+
+  function renderOnlineScoreboard(room) {
+    const playersObj = room.players || {};
+    const entries = Object.entries(playersObj).map(([pid, p]) => ({
+      id: pid,
+      name: p.name,
+      roundScore: p.roundScore || 0,
+      totalScore: p.totalScore || 0,
+      answers: p.answers || {},
+      catPoints: p.catPoints || {}
+    }));
+
+    if (entries.length === 0) return;
+
+    // عرض النقاط تحت خانات اللاعب الحالي
+    const me = entries.find(e => e.id === myPlayerId);
+    if (me) {
+      window.atobisIds.forEach(cat => {
+        const badge = document.getElementById('earned-' + cat);
+        const ans = me.answers[cat] || '';
+        const pts = me.catPoints[cat] ?? 0;
+        if (!ans) {
+          badge.textContent = '0 نقطة (خانة فارغة)';
+          badge.style.color = '#ff7675';
+        } else if (pts === 0) {
+          badge.textContent = `0 نقطة (لا تبدأ بحرف ${room.letter})`;
+          badge.style.color = '#ff7675';
+        } else if (pts === 5) {
+          badge.textContent = '5 نقاط (مكررة مع لاعب آخر)';
+          badge.style.color = '#ffeaa7';
+        } else {
+          badge.textContent = '10 نقاط (إجابة متفردة)';
+          badge.style.color = '#55efc4';
+        }
+        badge.classList.add('visible');
+      });
+    }
+
+    const maxRound = Math.max(...entries.map(e => e.roundScore));
+    const winners = entries.filter(e => e.roundScore === maxRound);
+    const winnerBanner = document.getElementById('winner-banner');
+    if (winners.length === 1) {
+      winnerBanner.textContent = `🏆 الفائز في الجولة ${room.round}: ${winners[0].name} (${maxRound} نقطة)`;
+    } else {
+      winnerBanner.textContent = `🤝 تعادل في الجولة ${room.round} بين: ${winners.map(w => w.name).join(' و ')} (${maxRound} نقطة)`;
+    }
+
+    const standingsGrid = document.getElementById('standings-grid');
+    standingsGrid.innerHTML = '';
+    entries.sort((a, b) => b.totalScore - a.totalScore).forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'standing-card' + (p.roundScore === maxRound ? ' top-winner' : '');
+      card.innerHTML = `
+        <div class="standing-name">👤 ${p.name}</div>
+        <div class="standing-pts">+${p.roundScore} ن</div>
+        <div class="standing-total">المجموع الكلي: ${p.totalScore} نقطة</div>
+      `;
+      standingsGrid.appendChild(card);
+    });
+
+    // جدول مقارنة إجابات جميع اللاعبين
+    const historyWrap = document.getElementById('history-wrap');
+    const historyTable = document.getElementById('history-table');
+    historyWrap.style.display = 'block';
+
+    let thead = '<thead><tr><th>الفئة</th>';
+    entries.forEach(p => { thead += `<th>👤 ${p.name}</th>`; });
+    thead += '</tr></thead>';
+
+    let tbody = '<tbody>';
+    window.atobisIds.forEach(cat => {
+      tbody += `<tr><td><strong>${window.atobisCatLabels[cat]}</strong></td>`;
+      entries.forEach(p => {
+        const ans = p.answers[cat] || '—';
+        const pts = p.catPoints[cat] ?? 0;
+        tbody += `<td>${ans} <span style="color:#74b9ff;font-size:11px;">(${pts} ن)</span></td>`;
+      });
+      tbody += '</tr>';
+    });
+    tbody += '</tbody>';
+
+    let tfoot = '<tfoot><tr><td>مجموع الجولة</td>';
+    entries.forEach(p => { tfoot += `<td>${p.roundScore} نقطة</td>`; });
+    tfoot += '</tr></tfoot>';
+
+    historyTable.innerHTML = thead + tbody + tfoot;
+    document.getElementById('scoreboard').classList.add('visible');
+    document.getElementById('status').textContent = '🎉 تم كشف إجابات جميع اللاعبين ومقارنة النقاط!';
+  }
+
+  async function hostChangeOnlineLetter() {
+    if (!db || !currentNetworkKey || !activeRoomCode) return;
+    const nextL = window.atobisLetters[Math.floor(Math.random() * window.atobisLetters.length)];
+    await update(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`), { letter: nextL });
+  }
+
+  async function hostStartNextOnlineRound() {
+    if (!db || !currentNetworkKey || !activeRoomCode) return;
+    const roomRef = ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`);
+    const snap = await get(roomRef);
+    const room = snap.val();
+    if (!room) return;
+
+    const nextL = window.atobisLetters[Math.floor(Math.random() * window.atobisLetters.length)];
+    const updates = {
+      letter: nextL,
+      round: (room.round || 1) + 1,
+      status: 'playing'
+    };
+
+    Object.keys(room.players || {}).forEach(pid => {
+      updates[`players/${pid}/finished`] = false;
+      updates[`players/${pid}/roundScore`] = 0;
+      updates[`players/${pid}/answers`] = {};
+      updates[`players/${pid}/catPoints`] = {};
+    });
+
+    await update(roomRef, updates);
+  }
+
+  // ربط أزرار الأونلاين
+  document.getElementById('create-room-btn').onclick = createOnlineRoom;
+  document.getElementById('join-room-btn').onclick = () => {
+    joinRoomByCode(document.getElementById('join-code-input').value);
+  };
+  document.getElementById('leave-room-btn').onclick = () => leaveOnlineRoom(false);
+  document.getElementById('copy-room-code-btn').onclick = () => {
+    if (!activeRoomCode) return;
+    navigator.clipboard?.writeText(activeRoomCode);
+    document.getElementById('status').textContent = `📋 تم نسخ كود الغرفة (${activeRoomCode})! شاركه مع أصدقائك على نفس الواي فاي.`;
+  };
+  forceRevealBtn.onclick = async () => {
+    const snap = await get(ref(db, `networkRooms/${currentNetworkKey}/${activeRoomCode}`));
+    if (snap.exists()) revealOnlineRoundResults(snap.val());
+  };
+
+  // تصدير الدوال ليتفاعل معها كود اللعبة الأساسي
+  window.onlineManager = {
+    isActive: () => window.currentPlayMode === 'lan' && Boolean(activeRoomCode),
+    submitAnswers: submitMyOnlineAnswers,
+    changeLetter: hostChangeOnlineLetter,
+    nextRound: hostStartNextOnlineRound
+  };
+
+  detectNetworkKey();
+</script>
+
+<script>
+const letters = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهوي'];
+window.atobisLetters = letters;
+
+const words = {
+  'ا': [
+    ['أحمد', 'أشرف', 'إبراهيم', 'أمير', 'أيمن', 'أكرم', 'أسامة', 'أنس'],
+    ['أمل', 'إيمان', 'أسماء', 'آية', 'أروى', 'أميرة', 'أحلام', 'أريج'],
+    ['إبريق', 'أريكة', 'إبرة', 'أرجوحة', 'أسورة', 'ألبوم', 'أرجون'],
+    ['أسد', 'أرنب', 'أخطبوط', 'إوزة', 'أفعى', 'أيل', 'إبل'],
+    ['أناناس', 'أفوكادو', 'أرز', 'إجاص', 'أقحوان', 'أوركيد', 'أثل'],
+    ['أرز بلبن', 'أومليت', 'إندومي', 'أجنحة دجاج', 'أرز معمر', 'أيس كريم']
+  ],
+  'ب': [
+    ['باسم', 'بدر', 'بلال', 'بهاء', 'باهر', 'بسام', 'بشير'],
+    ['بسمة', 'بثينة', 'بدور', 'بسنت', 'بهيرة', 'بتول', 'بنان'],
+    ['باب', 'برواز', 'بطانية', 'بالونة', 'برميل', 'بوصلة', 'بندقية'],
+    ['بطة', 'بقرة', 'ببغاء', 'بومة', 'باندا', 'بلبل', 'بطريق'],
+    ['بقدونس', 'بصل', 'بطاطس', 'باذنجان', 'برتقال', 'بطيخ', 'بامية'],
+    ['بيتزا', 'برجر', 'بسبوسة', 'بليلة', 'بامية', 'بقلاوة', 'برياني']
+  ],
+  'ت': [
+    ['تامر', 'توفيق', 'تيم', 'تحسين', 'تقي', 'تيسير', 'تمام'],
+    ['تقى', 'تهاني', 'تسنيم', 'تغريد', 'تمارا', 'تالا', 'تيماء'],
+    ['تاج', 'تلفاز', 'تليفون', 'تسريحة', 'ترمومتر', 'تمثال', 'ترس'],
+    ['تمساح', 'تيس', 'تونة', 'ترسة', 'تنين', 'تدرج'],
+    ['تين', 'تفاح', 'تمر', 'توت', 'ترمس', 'تبغ', 'تبلدي'],
+    ['تمر هندي', 'تورتة', 'تبولة', 'توست', 'تونة', 'تراميسو', 'تاكو']
+  ],
+  'ث': [
+    ['ثابت', 'ثروت', 'ثائر', 'ثامر', 'ثنيان', 'ثاقب'],
+    ['ثناء', 'ثريا', 'ثواب', 'ثمراء', 'ثراء'],
+    ['ثلاجة', 'ثوب', 'ثريا', 'ثقاب', 'ثقالة', 'ثكنة'],
+    ['ثعلب', 'ثعبان', 'ثور', 'ثيتل', 'ثبج'],
+    ['ثوم', 'ثيل', 'ثفاء', 'ثمام'],
+    ['ثريد', 'ثومية', 'ثرب', 'ثريا حلوى']
+  ],
+  'ج': [
+    ['جمال', 'جاسم', 'جلال', 'جابر', 'جواد', 'جميل', 'جسار'],
+    ['جميلة', 'جهاد', 'جيهان', 'جوري', 'جنة', 'جمانة', 'جنى'],
+    ['جرس', 'جدار', 'جسر', 'جريدة', 'جوانتي', 'جراب', 'جرار'],
+    ['جمل', 'جاموس', 'جرو', 'جراد', 'جرذ', 'جندب', 'جاكوار'],
+    ['جرجير', 'جزر', 'جوافة', 'جوز هند', 'جلجلان', 'جلبان', 'جميز'],
+    ['جبنة', 'جلاش', 'جمبري', 'جيلي', 'جريش', 'جوزية', 'جاطو']
+  ],
+  'ح': [
+    ['حسن', 'حسين', 'حازم', 'حمدي', 'حاتم', 'حسام', 'حامد'],
+    ['حنان', 'حبيبة', 'حور', 'حليمة', 'حسناء', 'حلا', 'حفصة'],
+    ['حقيبة', 'حائط', 'حذاء', 'حبل', 'حاسوب', 'حزام', 'حجر'],
+    ['حصان', 'حمار', 'حمامة', 'حوت', 'حرباء', 'حلزون', 'حدأة'],
+    ['حنظل', 'حلبة', 'حمص', 'حناء', 'حبق', 'حميض', 'حور'],
+    ['حلوى', 'حواوشي', 'حمام محشي', 'حلاوة', 'حساء', 'حمص بالطحينة']
+  ],
+  'خ': [
+    ['خالد', 'خليل', 'خطاب', 'خيري', 'خلف', 'خضر', 'خزيمة'],
+    ['خلود', 'خديجة', 'خولة', 'ختام', 'خنساء', 'خيرية'],
+    ['خاتم', 'خزانة', 'خيمة', 'خيط', 'خشب', 'خوذة', 'خنجر'],
+    ['خروف', 'خنزير', 'خفاش', 'خنفساء', 'خلد', 'خطاف'],
+    ['خس', 'خيار', 'خوخ', 'خرشوف', 'خردل', 'خيزران', 'خروب'],
+    ['خبز', 'خبيزة', 'خوشاف', 'خروف مشوي', 'خشاف', 'خليط كيك']
+  ],
+  'د': [
+    ['داود', 'دانيال', 'دسوقي', 'درغام', 'درويش', 'دياب'],
+    ['داليا', 'دعاء', 'دينا', 'دنيا', 'دارين', 'ديمة', 'دلال'],
+    ['درج', 'دولاب', 'دبوس', 'دفتر', 'دراجة', 'درع', 'دلو'],
+    ['دب', 'ديك', 'دجاجة', 'دلفين', 'دودة', 'دبور', 'ديناصور'],
+    ['دوار الشمس', 'دراق', 'دوم', 'دخن', 'دفلى', 'دردار'],
+    ['دجاج', 'دونات', 'دولمة', 'دقة', 'دجاج مشوي', 'دبس']
+  ],
+  'ذ': [
+    ['ذياب', 'ذاكر', 'ذكي', 'ذو الفقار', 'ذيب', 'ذمار'],
+    ['ذكرى', 'ذهبية', 'ذات', 'ذكريات', 'ذلفاء'],
+    ['ذهب', 'ذراع', 'ذخيرة', 'ذيل', 'ذؤابة'],
+    ['ذئب', 'ذبابة', 'ذعلوق', 'ذباب'],
+    ['ذرة', 'ذقن الشايب', 'ذان', 'ذلب'],
+    ['ذرة مشوية', 'ذرة مسلوقة', 'ذرة حلوة', 'ذرة بالزبدة']
+  ],
+  'ر': [
+    ['رامي', 'رائد', 'رشيد', 'رضا', 'رمضان', 'ربيع', 'راغب'],
+    ['ريم', 'رنا', 'رانيا', 'رحمة', 'روان', 'رغد', 'رشا'],
+    ['راديو', 'رف', 'رمح', 'رسالة', 'ريشة', 'رباط', 'رمل'],
+    ['راكون', 'رنة', 'روبيان', 'رخ', 'ريم', 'رق'],
+    ['ريحان', 'رمان', 'رطب', 'رجلة', 'رزماري', 'رند'],
+    ['رز', 'رقاق', 'رنجة', 'ريش مشوية', 'رواني', 'رز بسمتي']
+  ],
+  'ز': [
+    ['زياد', 'زكريا', 'زيد', 'زاهر', 'زين', 'زهير', 'زكي'],
+    ['زينب', 'زهرة', 'زمزم', 'زينة', 'زيزي', 'زليخة', 'زهراء'],
+    ['زجاج', 'زر', 'زورق', 'زلاجة', 'زبدية', 'زمزمية', 'زهر'],
+    ['زرافة', 'زرزور', 'زنبور', 'زاحف', 'زقزاق'],
+    ['زعتر', 'زيتون', 'زنجبيل', 'زنبق', 'زعفران', 'زيزفون'],
+    ['زلابية', 'زبادي', 'زنجر', 'زربيان', 'زبدة', 'زيتون مخلل']
+  ],
+  'س': [
+    ['سامي', 'سعيد', 'سيف', 'سليمان', 'سمير', 'سالم', 'سراج'],
+    ['سارة', 'سلمى', 'سعاد', 'سحر', 'سمر', 'سندس', 'سهى'],
+    ['ساعة', 'سرير', 'سفينة', 'سيارة', 'سكين', 'سلم', 'سجادة'],
+    ['سمكة', 'سلحفاة', 'سنجاب', 'سمان', 'سلطعون', 'سحلية', 'سعدان'],
+    ['سبانخ', 'سمسم', 'سفرجل', 'سلق', 'سنديان', 'سدر'],
+    ['سمبوسة', 'سجق', 'سوشي', 'سلطة', 'سحلب', 'ستيك', 'سمان مشوي']
+  ],
+  'ش': [
+    ['شادي', 'شريف', 'شهاب', 'شوقي', 'شعبان', 'شاهين', 'شاكر'],
+    ['شهد', 'شيماء', 'شيرين', 'شروق', 'شمس', 'شذى', 'شادية'],
+    ['شمعة', 'شباك', 'شوكة', 'شنطة', 'شاشة', 'شاكوش', 'شراع'],
+    ['شمبانزي', 'شبل', 'شاهين', 'شرغوف', 'شيهم', 'شبوط'],
+    ['شبت', 'شاي', 'شمام', 'شوفان', 'شعير', 'شيح', 'شوكي'],
+    ['شوربة', 'شاورما', 'شيش طاووق', 'شكشوكة', 'شوكولاتة', 'شركسية']
+  ],
+  'ص': [
+    ['صالح', 'صابر', 'صلاح', 'صفوت', 'صهيب', 'صادق', 'صخر'],
+    ['صفاء', 'صابرين', 'صباح', 'صديقة', 'صبا', 'صالحة'],
+    ['صندوق', 'صحن', 'صاروخ', 'صنبور', 'صورة', 'صفارة', 'صخرة'],
+    ['صقر', 'صوص', 'صرصور', 'صل', 'صدف', 'صرد'],
+    ['صبار', 'صنوبر', 'صويا', 'صفصاف', 'صندل'],
+    ['صيادية', 'صفيحة', 'صوصيص', 'صينية بطاطس', 'صاجية']
+  ],
+  'ض': [
+    ['ضياء', 'ضاحي', 'ضرغام', 'ضرار', 'ضيف'],
+    ['ضحى', 'ضي', 'ضفاف', 'ضاحكة'],
+    ['ضمادة', 'ضرس', 'ضوء', 'ضفيرة', 'ضريح'],
+    ['ضبع', 'ضفدع', 'ضب', 'ضربان'],
+    ['ضرم', 'ضريع', 'ضرو', 'ضمران'],
+    ['ضأن', 'ضلوع', 'ضفيرة محشية', 'ضلوع مشوية']
+  ],
+  'ط': [
+    ['طارق', 'طلال', 'طه', 'طلعت', 'طاهر', 'طيب', 'طريف'],
+    ['طيبة', 'طاهرة', 'طيف', 'طرب', 'طليعة'],
+    ['طاولة', 'طائرة', 'طبل', 'طباشير', 'طابع', 'طوق', 'طوب'],
+    ['طاووس', 'طائر', 'طون', 'طيطوي', 'طهر'],
+    ['طماطم', 'طحالب', 'طرخون', 'طرفاء', 'طلح'],
+    ['طعمية', 'طاجن', 'طحينة', 'طرب', 'طرشي', 'طباخ روحه']
+  ],
+  'ظ': [
+    ['ظافر', 'ظهير', 'ظريف', 'ظلام'],
+    ['ظبية', 'ظلال', 'ظريفة', 'ظافرة'],
+    ['ظرف', 'ظل', 'ظفر', 'ظلة'],
+    ['ظبي', 'ظربان', 'ظليم', 'ظباء'],
+    ['ظيان', 'ظفرة', 'ظلام الليل'],
+    ['ظفيرة', 'ظهر خروف', 'ظربان مشوي']
+  ],
+  'ع': [
+    ['عمر', 'علي', 'عادل', 'عماد', 'عصام', 'عثمان', 'عامر'],
+    ['عائشة', 'عبير', 'علا', 'عفاف', 'علياء', 'عهود', 'عزة'],
+    ['علبة', 'عربة', 'عمود', 'عقد', 'عجلة', 'عصا', 'علم'],
+    ['عصفور', 'عقرب', 'عنكبوت', 'عجل', 'عندليب', 'عقاب', 'عرسة'],
+    ['عنب', 'عدس', 'عرقسوس', 'عود', 'عرعر', 'علقم'],
+    ['عيش', 'عجة', 'عسل', 'عصيدة', 'عاشوراء', 'عرايس', 'عدس أصفر']
+  ],
+  'غ': [
+    ['غسان', 'غانم', 'غيث', 'غريب', 'غالي', 'غياث'],
+    ['غادة', 'غدير', 'غفران', 'غزل', 'غالية', 'غنوة'],
+    ['غسالة', 'غطاء', 'غرفة', 'غليون', 'غواصة', 'غصن'],
+    ['غزال', 'غراب', 'غوريلا', 'غنم', 'غرير', 'غرنوق'],
+    ['غار', 'غاب', 'غاف', 'غبيراء'],
+    ['غريبة', 'غزل البنات', 'غوزي', 'غراتان']
+  ],
+  'ف': [
+    ['فادي', 'فارس', 'فؤاد', 'فهد', 'فيصل', 'فريد', 'فوزي'],
+    ['فاطمة', 'فرح', 'فريال', 'فيروز', 'فاتن', 'فدوى', 'فريدة'],
+    ['فانوس', 'فأس', 'فرشاة', 'فستان', 'فنجان', 'فوطة', 'فرن'],
+    ['فيل', 'فأر', 'فهد', 'فراشة', 'فقمة', 'فرس', 'فلامنجو'],
+    ['فلفل', 'فراولة', 'فول', 'فستق', 'فجل', 'فل', 'فطر'],
+    ['فتة', 'فلافل', 'فطير', 'فشار', 'فريك', 'فاهيتا', 'فسيخ']
+  ],
+  'ق': [
+    ['قاسم', 'قصي', 'قدري', 'قيس', 'قتيبة', 'قنديل'],
+    ['قمر', 'قطر الندى', 'قسمت', 'قمراء', 'قوت'],
+    ['قلم', 'قفل', 'قطار', 'قبعة', 'قارب', 'قدر', 'قوس'],
+    ['قرد', 'قطة', 'قنفذ', 'قرش', 'قندس', 'قبرة', 'قمل'],
+    ['قرنبيط', 'قمح', 'قصب', 'قرع', 'قرفة', 'قتاد', 'قراص'],
+    ['قلقاس', 'قطايف', 'قهوة', 'قشطة', 'قراقيش', 'قوزي', 'قمر الدين']
+  ],
+  'ك': [
+    ['كريم', 'كمال', 'كاظم', 'كنان', 'كرم', 'كامل', 'كفاح'],
+    ['كوثر', 'كريمة', 'كارمن', 'كاملة', 'كندا', 'كيان', 'كوكب'],
+    ['كرسي', 'كتاب', 'كوب', 'كرة', 'كاميرا', 'كشاف', 'كيس'],
+    ['كلب', 'كنغر', 'كوالا', 'كتكوت', 'كركدن', 'كروان', 'كوبرا'],
+    ['كرنب', 'كمثرى', 'كوسة', 'كيوي', 'كرفس', 'كاكاو', 'كركديه'],
+    ['كشري', 'كباب', 'كفتة', 'كنافة', 'كيك', 'كبدة', 'كريب']
+  ],
+  'ل': [
+    ['ليث', 'لؤي', 'لطفي', 'لقمان', 'لبيب', 'لورنس'],
+    ['ليلى', 'لمياء', 'لجين', 'لينا', 'لبنى', 'لمى', 'ليان'],
+    ['لمبة', 'لوحة', 'لعبة', 'ليف', 'لجام', 'لوح', 'لؤلؤ'],
+    ['لبؤة', 'لقلق', 'لاما', 'ليمور', 'لوريس'],
+    ['ليمون', 'لوز', 'لوبيا', 'لفت', 'لافندر', 'لبلاب', 'ليتشي'],
+    ['لقمة القاضي', 'لازانيا', 'لانشون', 'لبن رايب', 'لحمة بالبصل']
+  ],
+  'م': [
+    ['محمد', 'محمود', 'مصطفى', 'ماجد', 'مروان', 'مؤمن', 'مراد'],
+    ['مريم', 'منى', 'ملك', 'مروة', 'مي', 'منة', 'مها'],
+    ['مفتاح', 'مكتب', 'مرآة', 'مروحة', 'ملعقة', 'مقص', 'مصباح'],
+    ['ماعز', 'مها', 'ماموث', 'محار', 'ميمون', 'مهر'],
+    ['مانجو', 'موز', 'ملوخية', 'مشمش', 'مرمرية', 'ميرمية', 'مورينجا'],
+    ['ملوخية', 'محشي', 'مكرونة', 'مسقعة', 'مهلبية', 'مندي', 'ممبار']
+  ],
+  'ن': [
+    ['نبيل', 'ناصر', 'نادر', 'نور', 'ناجي', 'نواف', 'نزار'],
+    ['نور', 'ندى', 'نهى', 'نرمين', 'نسرين', 'نادية', 'نوال'],
+    ['نظارة', 'نافذة', 'نرد', 'نجفة', 'نقود', 'نول', 'ناي'],
+    ['نمر', 'نسر', 'نعامة', 'نحلة', 'نملة', 'نورس', 'نيص'],
+    ['نعناع', 'نخيل', 'نرجس', 'نبق', 'نيلوفر', 'نارنج'],
+    ['ناجتس', 'نجرسكو', 'نودلز', 'نوجا', 'نيفة', 'نوتيلا']
+  ],
+  'ه': [
+    ['هاني', 'هشام', 'هيثم', 'هادي', 'همام', 'هلال', 'هاشم'],
+    ['هدى', 'هبة', 'هالة', 'هنا', 'هاجر', 'هند', 'هناء'],
+    ['هاتف', 'هرم', 'هدية', 'هلال', 'هودج', 'هيكل'],
+    ['هدهد', 'هر', 'هامستر', 'هجرس', 'هزار'],
+    ['هندباء', 'هيل', 'هليون', 'هوهوبا', 'هالوك'],
+    ['هريسة', 'همبرجر', 'هوت دوج', 'هريس', 'هليون مشوي']
+  ],
+  'و': [
+    ['وليد', 'وائل', 'وسام', 'وحيد', 'وجدي', 'وسيم', 'وضاح'],
+    ['وعد', 'ولاء', 'وفاء', 'وردة', 'وسن', 'وجدان', 'وصال'],
+    ['وسادة', 'ورقة', 'وعاء', 'وشاح', 'ولاعة', 'وتد'],
+    ['وحيد القرن', 'وطواط', 'وزة', 'وعل', 'ورل', 'وشق'],
+    ['ورد', 'ورق عنب', 'ونكا', 'وسابي', 'ورود'],
+    ['ورق عنب', 'وافل', 'ويكا', 'وجبة شاورما', 'ورقة لحمة']
+  ],
+  'ي': [
+    ['ياسر', 'يوسف', 'يحيى', 'يزيد', 'يونس', 'يسري', 'يعقوب'],
+    ['ياسمين', 'يارا', 'يسرا', 'يمامة', 'يمنى', 'ياقوت'],
+    ['يافطة', 'يخت', 'ياقة', 'ياقوت', 'يد'],
+    ['يمامة', 'يعسوب', 'يرقة', 'يحمور', 'يربوع'],
+    ['يقطين', 'يوسفي', 'ياسمين', 'ينسون', 'يوكا'],
+    ['يخنة', 'يبرق', 'يغمش', 'يوسفي طازج']
+  ]
+};
+
+const ids = ['boy', 'girl', 'object', 'animal', 'plant', 'food'];
+window.atobisIds = ids;
+
+const catLabels = {
+  boy: '👦 ولد',
+  girl: '👧 بنت',
+  object: '📦 جماد',
+  animal: '🐾 حيوان',
+  plant: '🌿 نبات',
+  food: '🍎 أكلة'
+};
+window.atobisCatLabels = catLabels;
+
+const fields = ids.map(x => document.getElementById(x));
+const letter = document.getElementById('letter');
+const status = document.getElementById('status');
+
+const botCountSelect = document.getElementById('bot-count-select');
+const botDifficultySelect = document.getElementById('bot-difficulty');
+const roundsModeSelect = document.getElementById('rounds-mode-select');
+const countPills = document.querySelectorAll('.count-pill');
+
+const roundProgressBar = document.getElementById('round-progress-bar');
+const roundIndicator = document.getElementById('round-indicator');
+const liveLeaderBadge = document.getElementById('live-leader-badge');
+const roundDots = document.getElementById('round-dots');
+
+const botsSection = document.getElementById('bots-section');
+const botsGrid = document.getElementById('bots-grid');
+const scoreboard = document.getElementById('scoreboard');
+const historyWrap = document.getElementById('history-wrap');
+const historyTable = document.getElementById('history-table');
+
+const randomBtn = document.getElementById('random');
+const clearBtn = document.getElementById('clear');
+const checkBtn = document.getElementById('check');
+const finishBtn = document.getElementById('finish-round');
+const newRoundBtn = document.getElementById('new-round');
+const resetSeriesBtn = document.getElementById('reset-series');
+
+window.currentPlayMode = 'lan'; // 'lan' | 'solo'
+
+const tabLan = document.getElementById('tab-lan');
+const tabSolo = document.getElementById('tab-solo');
+const lanBox = document.getElementById('lan-box');
+const soloSetupBox = document.getElementById('solo-setup-box');
+
+function switchPlayMode(mode) {
+  window.currentPlayMode = mode;
+  tabLan.classList.toggle('active', mode === 'lan');
+  tabSolo.classList.toggle('active', mode === 'solo');
+  lanBox.style.display = mode === 'lan' ? 'block' : 'none';
+  soloSetupBox.style.display = mode === 'solo' ? 'block' : 'none';
+
+  // في وضع الأونلاين نخفي عمود النقاط اليدوي لأن النقاط تُحسب تلقائياً بين اللاعبين
+  document.querySelectorAll('.entryrow').forEach(r => {
+    r.classList.toggle('no-score-col', mode === 'lan');
+    const sc = r.querySelector('.score-col');
+    if (sc) sc.style.display = mode === 'lan' ? 'none' : 'block';
+  });
+
+  if (mode === 'lan') {
+    botsSection.classList.remove('visible');
+    resetSeriesBtn.style.display = 'none';
+    status.textContent = '📡 وضع اللعب الجماعي: أنشئ غرفة أو انضم لغرفة مفتوحة على نفس شبكة الواي فاي.';
+  } else {
+    resetTournament(true);
+    status.textContent = '🤖 وضع اللعب الفردي / ضد البوتات.';
+  }
+}
+
+tabLan.onclick = () => switchPlayMode('lan');
+tabSolo.onclick = () => switchPlayMode('solo');
+
+window.setInputsDisabled = (disabled) => {
+  fields.forEach(f => f.disabled = disabled);
+  ids.forEach(id => document.getElementById('score-' + id).disabled = disabled);
+};
+
+window.prepareInputsForNewOnlineRound = () => {
+  fields.forEach(x => { x.value = ''; x.disabled = false; });
+  clearEarnedBadges();
+  scoreboard.classList.remove('visible', 'grand-finale');
+  historyWrap.style.display = 'none';
+};
+
+window.resetLocalUIForOnline = () => {
+  window.prepareInputsForNewOnlineRound();
+  randomBtn.disabled = false;
+  clearBtn.disabled = false;
+  finishBtn.disabled = false;
+  newRoundBtn.disabled = false;
+  newRoundBtn.textContent = '➡️ الجولة التالية';
+  status.textContent = 'غادرت الغرفة.';
+};
+
+const botHistory = { 1: {}, 2: {}, 3: {}, 4: {} };
+const botDifficulties = { 1: 'medium', 2: 'medium', 3: 'medium', 4: 'medium' };
+
+const difficultyLabels = {
+  easy: 'سهل',
+  normal: 'عادي',
+  medium: 'متوسط',
+  hard: 'صعب',
+  very_hard: 'صعب جدا',
+  extreme: 'صعوبه قصوى'
+};
+
+let selectedBotCount = 0;
+let totalRounds = 10;
+let currentRound = 1;
+let roundFinished = false;
+let seriesCompleted = false;
+let usedLettersInSeries = new Set(['ا']);
+let currentBotsData = [];
+let cumulativeTotals = { player: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+let roundsLog = [];
+
+function normalizeArabic(str) {
+  return str
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي');
+}
+window.normalizeArabic = normalizeArabic;
+
+function startsWithLetter(word, targetLetter) {
+  const normWord = normalizeArabic(word);
+  const normLetter = normalizeArabic(targetLetter);
+  return normWord.startsWith(normLetter);
+}
+window.startsWithLetter = startsWithLetter;
+
+function pickUnusedLetter() {
+  const unused = letters.filter(l => !usedLettersInSeries.has(l));
+  const pool = unused.length > 0 ? unused : letters;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  usedLettersInSeries.add(chosen);
+  return chosen;
+}
+
+function updateRoundProgressUI() {
+  if (window.currentPlayMode === 'lan') return;
+
+  if (totalRounds === 1) {
+    roundProgressBar.style.display = 'none';
+    newRoundBtn.textContent = '🔄 جولة جديدة';
+    newRoundBtn.style.display = 'inline-block';
+    resetSeriesBtn.style.display = 'none';
+  } else {
+    roundProgressBar.style.display = 'flex';
+    roundIndicator.textContent = seriesCompleted
+      ? `🏁 اكتملت جميع الجولات (${totalRounds} / ${totalRounds})`
+      : `📍 الجولة ${currentRound} من ${totalRounds}`;
+
+    const scoresSummary = [`أنت: ${cumulativeTotals.player}`];
+    for (let b = 1; b <= selectedBotCount; b++) {
+      scoresSummary.push(`بوت ${b}: ${cumulativeTotals[b]}`);
+    }
+    liveLeaderBadge.textContent = `المجموع: ${scoresSummary.join(' | ')}`;
+
+    roundDots.innerHTML = '';
+    for (let r = 1; r <= totalRounds; r++) {
+      const dot = document.createElement('div');
+      dot.className = 'round-dot';
+      if (r < currentRound || (r === currentRound && roundFinished)) {
+        dot.classList.add('done');
+        dot.textContent = '✓';
+      } else if (r === currentRound) {
+        dot.classList.add('active');
+        dot.textContent = String(r);
+      } else {
+        dot.textContent = String(r);
+      }
+      roundDots.appendChild(dot);
+    }
+
+    if (seriesCompleted) {
+      newRoundBtn.style.display = 'none';
+      resetSeriesBtn.style.display = 'inline-block';
+    } else {
+      newRoundBtn.style.display = 'inline-block';
+      resetSeriesBtn.style.display = 'none';
+      newRoundBtn.textContent = roundFinished
+        ? `➡️ الجولة التالية (${currentRound + 1} / ${totalRounds})`
+        : '⏭️ تخطي لجولة جديدة';
+    }
+  }
+
+  const lock = letterSpinning || seriesCompleted;
+  const lockRound = lock || roundFinished;
+  finishBtn.disabled = lockRound;
+  randomBtn.disabled = lockRound;
+  clearBtn.disabled = lockRound;
+  newRoundBtn.disabled = letterSpinning || seriesCompleted;
+}
+
+function buildDifficultyOptionsHtml(selectedVal) {
+  return Object.entries(difficultyLabels).map(([val, label]) =>
+    `<option value="${val}" ${val === selectedVal ? 'selected' : ''}>${label}</option>`
+  ).join('');
+}
+
+function renderBotPanels(count, revealed = false) {
+  if (count < 1 || window.currentPlayMode === 'lan') {
+    botsSection.classList.remove('visible');
+    botsGrid.innerHTML = '';
+    return;
+  }
+
+  botsSection.classList.add('visible');
+  botsGrid.innerHTML = '';
+
+  for (let b = 1; b <= count; b++) {
+    const botDiff = botDifficulties[b] || botDifficultySelect.value || 'medium';
+    const botData = currentBotsData[b - 1] || {
+      id: b,
+      name: `بوت ${b}`,
+      difficulty: botDiff,
+      answers: {},
+      points: {},
+      roundScore: 0
+    };
+
+    const card = document.createElement('div');
+    card.className = `bot-card bot-${b}`;
+    card.id = `bot-card-${b}`;
+
+    const header = document.createElement('div');
+    header.className = 'bot-card-header';
+    header.innerHTML = `
+      <div class="bot-card-title">
+        <span class="bot-dot"></span>
+        <span>🤖 بوت ${b}</span>
+        <span class="bot-toggle-icon">▼</span>
+      </div>
+      <span class="bot-score-pill" id="bot-total-badge-${b}">
+        ${revealed ? `${botData.roundScore} نقطة (المجموع: ${cumulativeTotals[b]})` : 'في انتظار إنهاء الجولة'}
+      </span>
+    `;
+    header.onclick = () => card.classList.toggle('collapsed');
+
+    const body = document.createElement('div');
+    body.className = 'bot-card-body';
+
+    const metaRow = document.createElement('div');
+    metaRow.className = 'bot-meta-row';
+    metaRow.innerHTML = `
+      <span>🎚️ صعوبة بوت ${b}:</span>
+      <select class="bot-diff-select" id="bot-diff-${b}" aria-label="صعوبة بوت ${b}">
+        ${buildDifficultyOptionsHtml(botDiff)}
+      </select>
+    `;
+    const diffSelectEl = metaRow.querySelector('select');
+    diffSelectEl.onclick = (e) => e.stopPropagation();
+    diffSelectEl.onchange = (e) => {
+      botDifficulties[b] = e.target.value;
+      status.textContent = `تم ضبط صعوبة "بوت ${b}" على: ${difficultyLabels[e.target.value]}.`;
+    };
+    body.appendChild(metaRow);
+
+    ids.forEach(cat => {
+      const row = document.createElement('div');
+      row.className = 'bot-cat-row' + (revealed ? ' revealed' : '');
+      const ansText = revealed
+        ? (botData.answers[cat] ? botData.answers[cat] : '— (فارغ)')
+        : '🔒 مخفي حتى إنهاء الجولة';
+      const ptsBadge = revealed
+        ? `<span class="bot-cat-pts">${botData.points[cat] ?? 0} ن</span>`
+        : '';
+
+      row.innerHTML = `
+        <span class="bot-cat-name">${catLabels[cat]}</span>
+        <span>${ptsBadge}<span class="bot-cat-ans">${ansText}</span></span>
+      `;
+      body.appendChild(row);
+    });
+
+    card.appendChild(header);
+    card.appendChild(body);
+    botsGrid.appendChild(card);
+  }
+}
+
+function clearEarnedBadges() {
+  ids.forEach(id => {
+    const el = document.getElementById('earned-' + id);
+    el.classList.remove('visible');
+    el.textContent = '';
+  });
+}
+
+function resetTournament(keepLetter = false) {
+  cumulativeTotals = { player: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+  roundsLog = [];
+  currentRound = 1;
+  roundFinished = false;
+  seriesCompleted = false;
+  currentBotsData = [];
+  usedLettersInSeries = new Set();
+
+  fields.forEach(x => { x.value = ''; x.disabled = false; });
+  ids.forEach(x => {
+    const sel = document.getElementById('score-' + x);
+    sel.value = '10';
+    sel.disabled = false;
+  });
+
+  scoreboard.classList.remove('visible', 'grand-finale');
+  historyWrap.style.display = 'none';
+  clearEarnedBadges();
+
+  if (!keepLetter) {
+    const firstL = pickUnusedLetter();
+    setLetter(firstL, true);
+  } else {
+    usedLettersInSeries.add(letter.textContent);
+  }
+
+  renderBotPanels(selectedBotCount, false);
+  updateRoundProgressUI();
+}
+
+function setBotCount(count) {
+  selectedBotCount = Math.max(0, Math.min(4, Number(count) || 0));
+  botCountSelect.value = String(selectedBotCount);
+  countPills.forEach(btn => {
+    btn.classList.toggle('selected', Number(btn.dataset.count) === selectedBotCount);
+  });
+
+  resetTournament(true);
+
+  const modeTxt = totalRounds === 10 ? 'بطولة من 10 جولات' : 'جولة سريعة';
+  if (selectedBotCount > 0) {
+    status.textContent = `تم اختيار ${selectedBotCount} ${selectedBotCount === 1 ? 'بوت' : 'بوتات'} (${modeTxt})! ابدأ الجولة لحرف "${letter.textContent}".`;
+  } else {
+    status.textContent = `وضع اللعب الفردي بدون بوتات (${modeTxt}) لحرف "${letter.textContent}".`;
+  }
+}
+
+botCountSelect.onchange = () => setBotCount(botCountSelect.value);
+countPills.forEach(btn => {
+  btn.onclick = () => setBotCount(btn.dataset.count);
+});
+
+botDifficultySelect.onchange = () => {
+  const chosenDiff = botDifficultySelect.value;
+  for (let b = 1; b <= 4; b++) {
+    botDifficulties[b] = chosenDiff;
+    const sel = document.getElementById('bot-diff-' + b);
+    if (sel) sel.value = chosenDiff;
+  }
+  if (!roundFinished && selectedBotCount > 0) {
+    renderBotPanels(selectedBotCount, false);
+  }
+};
+
+roundsModeSelect.onchange = () => {
+  totalRounds = Number(roundsModeSelect.value) || 10;
+  resetTournament(true);
+  status.textContent = totalRounds === 10
+    ? '🏆 تم تفعيل نظام بطولة الـ 10 جولات! تُجمع نقاط كل جولة تلقائياً.'
+    : '⚡ تم تفعيل نظام الجولة الواحدة السريعة.';
+};
+
+resetSeriesBtn.onclick = () => {
+  resetTournament(false);
+  status.textContent = `🔄 بدأت بطولة جديدة من ${totalRounds} جولات! الحرف الأول هو "${letter.textContent}".`;
+};
+
+document.getElementById('toggle-all-bots').onclick = () => {
+  const cards = document.querySelectorAll('.bot-card');
+  const anyExpanded = Array.from(cards).some(c => !c.classList.contains('collapsed'));
+  cards.forEach(c => c.classList.toggle('collapsed', anyExpanded));
+};
+
+let letterSpinning = false;
+
+function setLetter(x, withSpin = false) {
+  if (letterSpinning) return;
+
+  if (!withSpin) {
+    letter.classList.remove('animate', 'spinning');
+    letter.textContent = x;
+    void letter.offsetWidth;
+    letter.classList.add('animate');
+    return;
+  }
+
+  letterSpinning = true;
+  letter.classList.remove('animate');
+  letter.classList.add('spinning');
+
+  randomBtn.disabled = true;
+  clearBtn.disabled = true;
+  finishBtn.disabled = true;
+  newRoundBtn.disabled = true;
+
+  let ticks = 0;
+  const totalTicks = 16 + Math.floor(Math.random() * 10);
+  let delay = 40;
+
+  function tick() {
+    const randL = letters[Math.floor(Math.random() * letters.length)];
+    letter.textContent = randL;
+    ticks++;
+
+    if (ticks >= totalTicks) {
+      letter.classList.remove('spinning');
+      letter.textContent = x;
+      void letter.offsetWidth;
+      letter.classList.add('animate');
+      letterSpinning = false;
+      if (window.currentPlayMode === 'solo') {
+        updateRoundProgressUI();
+      }
+      return;
+    }
+
+    if (ticks > totalTicks - 6) delay += 28;
+    setTimeout(tick, delay);
+  }
+
+  tick();
+}
+window.setLetter = setLetter;
+
+const difficultyConfig = {
+  easy: { avoidCollisions: false, avoidOwnRepeat: false, tier: 'common' },
+  normal: { avoidCollisions: false, avoidOwnRepeat: true, tier: 'common_varied' },
+  medium: { avoidCollisions: true, avoidOwnRepeat: true, tier: 'balanced' },
+  hard: { avoidCollisions: true, avoidOwnRepeat: true, tier: 'tricky' },
+  very_hard: { avoidCollisions: true, avoidOwnRepeat: true, tier: 'hard_rare' },
+  extreme: { avoidCollisions: true, avoidOwnRepeat: true, tier: 'max_hard' }
+};
+
+function selectByDifficultyTier(candidates, tier) {
+  if (!candidates || candidates.length === 0) return '';
+  if (candidates.length === 1) return candidates[0];
+
+  const sorted = [...candidates].sort((a, b) => {
+    const scoreA = a.length + (a.includes(' ') ? 3 : 0);
+    const scoreB = b.length + (b.includes(' ') ? 3 : 0);
+    return scoreA - scoreB;
+  });
+
+  const n = sorted.length;
+  let slicePool = sorted;
+
+  if (tier === 'common') {
+    slicePool = sorted.slice(0, Math.max(1, Math.ceil(n * 0.55)));
+  } else if (tier === 'common_varied') {
+    slicePool = sorted.slice(0, Math.max(2, Math.ceil(n * 0.65)));
+  } else if (tier === 'balanced') {
+    slicePool = sorted;
+  } else if (tier === 'tricky') {
+    slicePool = sorted.slice(Math.floor(n * 0.35));
+  } else if (tier === 'hard_rare') {
+    slicePool = sorted.slice(Math.floor(n * 0.55));
+  } else if (tier === 'max_hard') {
+    slicePool = sorted.slice(Math.max(0, n - Math.max(2, Math.ceil(n * 0.4))));
+  }
+
+  return slicePool[Math.floor(Math.random() * slicePool.length)];
+}
+
+function generateAllBotsAnswers(currentLetter, playerAnswers) {
+  const row = words[currentLetter] || [];
+  const usedInRound = {};
+  ids.forEach(cat => {
+    usedInRound[cat] = new Set();
+    if (playerAnswers[cat]) {
+      usedInRound[cat].add(normalizeArabic(playerAnswers[cat]));
+    }
+  });
+
+  const botsResult = [];
+
+  for (let b = 1; b <= selectedBotCount; b++) {
+    if (!botHistory[b][currentLetter]) botHistory[b][currentLetter] = {};
+
+    const botDiff = botDifficulties[b] || botDifficultySelect.value || 'medium';
+    const cfg = difficultyConfig[botDiff] || difficultyConfig.medium;
+
+    const botObj = {
+      id: b,
+      name: `بوت ${b}`,
+      difficulty: botDiff,
+      answers: {},
+      points: {},
+      roundScore: 0
+    };
+
+    ids.forEach((cat, idx) => {
+      const pool = row[idx] || [];
+      if (pool.length === 0) {
+        botObj.answers[cat] = '';
+        return;
+      }
+
+      const prevWord = botHistory[b][currentLetter][cat];
+      let candidates = [...pool];
+
+      if (cfg.avoidCollisions && cfg.avoidOwnRepeat) {
+        const strict = candidates.filter(w =>
+          !usedInRound[cat].has(normalizeArabic(w)) && w !== prevWord
+        );
+        if (strict.length > 0) {
+          candidates = strict;
+        } else {
+          const nonColliding = candidates.filter(w => !usedInRound[cat].has(normalizeArabic(w)));
+          if (nonColliding.length > 0) {
+            candidates = nonColliding;
+          } else if (prevWord) {
+            const nonRepeat = candidates.filter(w => w !== prevWord);
+            if (nonRepeat.length > 0) candidates = nonRepeat;
+          }
+        }
+      } else if (cfg.avoidOwnRepeat && prevWord) {
+        const nonRepeat = candidates.filter(w => w !== prevWord);
+        if (nonRepeat.length > 0) candidates = nonRepeat;
+      }
+
+      const chosen = selectByDifficultyTier(candidates, cfg.tier);
+      botObj.answers[cat] = chosen;
+      botHistory[b][currentLetter][cat] = chosen;
+      usedInRound[cat].add(normalizeArabic(chosen));
+    });
+
+    botsResult.push(botObj);
+  }
+
+  return botsResult;
+}
+
+function evaluateRound(currentLetter, playerAnswers, botsList) {
+  const playerPointsByCat = {};
+  let playerRoundTotal = 0;
+
+  ids.forEach(cat => {
+    const validNormCounts = {};
+    const pAns = playerAnswers[cat];
+    const pValid = pAns.length > 0 && startsWithLetter(pAns, currentLetter);
+    if (pValid) {
+      const norm = normalizeArabic(pAns);
+      validNormCounts[norm] = (validNormCounts[norm] || 0) + 1;
+    }
+
+    botsList.forEach(bot => {
+      const bAns = (bot.answers[cat] || '').trim();
+      const bValid = bAns.length > 0 && startsWithLetter(bAns, currentLetter);
+      if (bValid) {
+        const norm = normalizeArabic(bAns);
+        validNormCounts[norm] = (validNormCounts[norm] || 0) + 1;
+      }
+    });
+
+    if (!pValid) {
+      playerPointsByCat[cat] = 0;
+    } else {
+      const norm = normalizeArabic(pAns);
+      const pts = validNormCounts[norm] > 1 ? 5 : 10;
+      playerPointsByCat[cat] = pts;
+      document.getElementById('score-' + cat).value = String(pts);
+    }
+    playerRoundTotal += playerPointsByCat[cat];
+
+    botsList.forEach(bot => {
+      const bAns = (bot.answers[cat] || '').trim();
+      const bValid = bAns.length > 0 && startsWithLetter(bAns, currentLetter);
+      if (!bValid) {
+        bot.points[cat] = 0;
+      } else {
+        const norm = normalizeArabic(bAns);
+        bot.points[cat] = validNormCounts[norm] > 1 ? 5 : 10;
+      }
+      bot.roundScore += bot.points[cat];
+    });
+  });
+
+  return { playerPointsByCat, playerRoundTotal };
+}
+
+function renderRoundsHistoryTable() {
+  if (totalRounds <= 1 || roundsLog.length === 0) {
+    historyWrap.style.display = 'none';
+    return;
+  }
+
+  historyWrap.style.display = 'block';
+  let thead = '<thead><tr><th>الجولة</th><th>الحرف</th><th>👤 أنت</th>';
+  for (let b = 1; b <= selectedBotCount; b++) {
+    thead += `<th>🤖 بوت ${b}</th>`;
+  }
+  thead += '</tr></thead>';
+
+  let tbody = '<tbody>';
+  roundsLog.forEach(entry => {
+    tbody += `<tr><td>${entry.round}</td><td><strong>${entry.letter}</strong></td><td>${entry.player}</td>`;
+    for (let b = 1; b <= selectedBotCount; b++) {
+      tbody += `<td>${entry.bots[b] ?? 0}</td>`;
+    }
+    tbody += '</tr>';
+  });
+  tbody += '</tbody>';
+
+  let tfoot = `<tfoot><tr><td colspan="2">المجموع الكلي</td><td>${cumulativeTotals.player}</td>`;
+  for (let b = 1; b <= selectedBotCount; b++) {
+    tfoot += `<td>${cumulativeTotals[b]}</td>`;
+  }
+  tfoot += '</tr></tfoot>';
+
+  historyTable.innerHTML = thead + tbody + tfoot;
+}
+
+randomBtn.onclick = () => {
+  if (letterSpinning) return;
+  if (window.onlineManager?.isActive()) {
+    window.onlineManager.changeLetter();
+    return;
+  }
+  if (roundFinished) return;
+  const nextL = letters[Math.floor(Math.random() * letters.length)];
+  status.textContent = '🎲 جاري اختيار حرف عشوائي...';
+  setLetter(nextL, true);
+  const waitForSpin = setInterval(() => {
+    if (!letterSpinning) {
+      clearInterval(waitForSpin);
+      status.textContent = `تم تغيير حرف الجولة ${currentRound} إلى "${nextL}".`;
+    }
+  }, 80);
+};
+
+clearBtn.onclick = () => {
+  if (letterSpinning) return;
+  if (!window.onlineManager?.isActive() && roundFinished) return;
+  fields.forEach(x => x.value = '');
+  ids.forEach(x => document.getElementById('score-' + x).value = '10');
+  clearEarnedBadges();
+  status.textContent = 'اتمسحت الإجابات.';
+};
+
+checkBtn.onclick = () => {
+  if (letterSpinning) return;
+  const l = letter.textContent;
+  const empty = fields.filter(x => !x.value.trim()).length;
+  const wrong = fields.filter(x => x.value.trim() && !startsWithLetter(x.value, l));
+
+  status.textContent =
+    (empty ? `لسه فيه ${empty} خانة فاضية. ` : 'جميع الخانات ممتلئة! ') +
+    (wrong.length ? `راجع الإجابات اللي مش بتبدأ بحرف ${l}.` : 'الإجابات المكتوبة بتبدأ بالحرف المطلوب.');
+};
+
+finishBtn.onclick = () => {
+  if (letterSpinning) return;
+  if (window.onlineManager?.isActive()) {
+    window.onlineManager.submitAnswers();
+    return;
+  }
+  if (window.currentPlayMode === 'lan') {
+    alert('أنشئ غرفة أو انضم لغرفة على نفس الشبكة أولاً، أو انتقل لوضع اللعب الفردي/البوتات.');
+    return;
+  }
+
+  if (roundFinished) return;
+  const currentLetter = letter.textContent;
+
+  const playerAnswers = {};
+  ids.forEach(cat => {
+    playerAnswers[cat] = document.getElementById(cat).value.trim();
+  });
+
+  let playerRoundTotal = 0;
+
+  if (selectedBotCount === 0) {
+    ids.forEach(cat => {
+      const ans = playerAnswers[cat];
+      const valid = ans.length > 0 && startsWithLetter(ans, currentLetter);
+      const chosenScore = Number(document.getElementById('score-' + cat).value) || 0;
+      const pts = valid ? chosenScore : 0;
+      playerRoundTotal += pts;
+
+      const badge = document.getElementById('earned-' + cat);
+      if (!ans) {
+        badge.textContent = '0 نقطة (خانة فارغة)';
+        badge.style.color = '#ff7675';
+      } else if (!valid) {
+        badge.textContent = `0 نقطة (لا تبدأ بحرف ${currentLetter})`;
+        badge.style.color = '#ff7675';
+      } else {
+        badge.textContent = `${pts} نقاط (صحيحة)`;
+        badge.style.color = '#55efc4';
+      }
+      badge.classList.add('visible');
+    });
+    currentBotsData = [];
+  } else {
+    currentBotsData = generateAllBotsAnswers(currentLetter, playerAnswers);
+    const res = evaluateRound(currentLetter, playerAnswers, currentBotsData);
+    playerRoundTotal = res.playerRoundTotal;
+
+    ids.forEach(cat => {
+      const badge = document.getElementById('earned-' + cat);
+      const ans = playerAnswers[cat];
+      const pts = res.playerPointsByCat[cat];
+      if (!ans) {
+        badge.textContent = '0 نقطة (خانة فارغة)';
+        badge.style.color = '#ff7675';
+      } else if (pts === 0) {
+        badge.textContent = `0 نقطة (لا تبدأ بحرف ${currentLetter})`;
+        badge.style.color = '#ff7675';
+      } else if (pts === 5) {
+        badge.textContent = '5 نقاط (إجابة مطابقة لمنافس)';
+        badge.style.color = '#ffeaa7';
+      } else {
+        badge.textContent = '10 نقاط (إجابة مميزة ومختلفة)';
+        badge.style.color = '#55efc4';
+      }
+      badge.classList.add('visible');
+    });
+  }
+
+  fields.forEach(f => f.disabled = true);
+  ids.forEach(id => document.getElementById('score-' + id).disabled = true);
+
+  cumulativeTotals.player += playerRoundTotal;
+  const botScoresRecord = {};
+  currentBotsData.forEach(bot => {
+    cumulativeTotals[bot.id] += bot.roundScore;
+    botScoresRecord[bot.id] = bot.roundScore;
+  });
+
+  roundsLog.push({
+    round: currentRound,
+    letter: currentLetter,
+    player: playerRoundTotal,
+    bots: botScoresRecord
+  });
+
+  roundFinished = true;
+  if (totalRounds > 1 && currentRound >= totalRounds) {
+    seriesCompleted = true;
+  }
+
+  renderBotPanels(selectedBotCount, true);
+  updateRoundProgressUI();
+
+  const participants = [
+    { key: 'player', name: '👤 أنت', roundScore: playerRoundTotal, totalScore: cumulativeTotals.player },
+    ...currentBotsData.map(b => ({
+      key: String(b.id),
+      name: `🤖 ${b.name}`,
+      roundScore: b.roundScore,
+      totalScore: cumulativeTotals[b.id]
+    }))
+  ];
+
+  const winnerBanner = document.getElementById('winner-banner');
+
+  if (seriesCompleted) {
+    scoreboard.classList.add('grand-finale');
+    const maxGrandTotal = Math.max(...participants.map(p => p.totalScore));
+    const grandChampions = participants.filter(p => p.totalScore === maxGrandTotal);
+
+    if (selectedBotCount === 0) {
+      winnerBanner.textContent = `👑 انتهت الـ 10 جولات! مجموعك النهائي هو ${cumulativeTotals.player} نقطة!`;
+    } else if (grandChampions.length === 1) {
+      winnerBanner.textContent = `👑 بطل الـ 10 جولات: ${grandChampions[0].name} بمجموع كلي ${maxGrandTotal} نقطة!`;
+    } else {
+      const names = grandChampions.map(w => w.name).join(' و ');
+      winnerBanner.textContent = `👑 تعادل في صدارة الـ 10 جولات بين: ${names} (${maxGrandTotal} نقطة)!`;
+    }
+    status.textContent = '🎉 اكتملت الـ 10 جولات وتم جمع النقاط النهائية!';
+  } else {
+    scoreboard.classList.remove('grand-finale');
+    if (selectedBotCount === 0) {
+      winnerBanner.textContent = totalRounds > 1
+        ? `✅ الجولة ${currentRound}/${totalRounds}: حصلت على ${playerRoundTotal} نقطة (المجموع التراكمي: ${cumulativeTotals.player})`
+        : `🏁 انتهت الجولة! مجموع نقاطك: ${playerRoundTotal} نقطة`;
+    } else {
+      const maxRoundScore = Math.max(...participants.map(p => p.roundScore));
+      const roundWinners = participants.filter(p => p.roundScore === maxRoundScore);
+      const prefix = totalRounds > 1 ? `الجولة ${currentRound}/${totalRounds} — ` : '';
+      if (roundWinners.length === 1) {
+        winnerBanner.textContent = `🏆 ${prefix}الفائز في الجولة: ${roundWinners[0].name} (${maxRoundScore} نقطة)`;
+      } else {
+        const names = roundWinners.map(w => w.name).join(' و ');
+        winnerBanner.textContent = `🤝 ${prefix}تعادل في الجولة بين: ${names} (${maxRoundScore} نقطة)`;
+      }
+    }
+    status.textContent = totalRounds > 1
+      ? `تم حفظ نقاط الجولة ${currentRound} من ${totalRounds}. اضغط "الجولة التالية" للمتابعة!`
+      : '🏁 انتهت الجولة! تم كشف الإجابات وحساب النقاط.';
+  }
+
+  const standingsGrid = document.getElementById('standings-grid');
+  standingsGrid.innerHTML = '';
+  const highlightTarget = seriesCompleted
+    ? Math.max(...participants.map(p => p.totalScore))
+    : Math.max(...participants.map(p => p.roundScore));
+
+  participants.forEach(p => {
+    const isTop = seriesCompleted
+      ? p.totalScore === highlightTarget
+      : p.roundScore === highlightTarget;
+    const card = document.createElement('div');
+    card.className = 'standing-card' + (isTop ? ' top-winner' : '');
+    card.innerHTML = `
+      <div class="standing-name">${p.name}</div>
+      <div class="standing-pts">+${p.roundScore} ن</div>
+      <div class="standing-total">المجموع الكلي: ${p.totalScore} نقطة</div>
+    `;
+    standingsGrid.appendChild(card);
+  });
+
+  renderRoundsHistoryTable();
+  scoreboard.classList.add('visible');
+};
+
+newRoundBtn.onclick = () => {
+  if (letterSpinning) return;
+  if (window.onlineManager?.isActive()) {
+    window.onlineManager.nextRound();
+    return;
+  }
+  if (window.currentPlayMode === 'lan') return;
+  if (seriesCompleted) return;
+
+  if (totalRounds > 1) {
+    if (roundFinished && currentRound < totalRounds) {
+      currentRound++;
+    } else if (!roundFinished && currentRound < totalRounds) {
+      const emptyBots = {};
+      for (let b = 1; b <= selectedBotCount; b++) emptyBots[b] = 0;
+      roundsLog.push({ round: currentRound, letter: letter.textContent, player: 0, bots: emptyBots });
+      currentRound++;
+    }
+  } else {
+    cumulativeTotals = { player: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+    roundsLog = [];
+  }
+
+  fields.forEach(x => { x.value = ''; x.disabled = false; });
+  ids.forEach(x => {
+    const sel = document.getElementById('score-' + x);
+    sel.value = '10';
+    sel.disabled = false;
+  });
+
+  roundFinished = false;
+  currentBotsData = [];
+  scoreboard.classList.remove('visible', 'grand-finale');
+  clearEarnedBadges();
+
+  const nextL = pickUnusedLetter();
+  status.textContent = '🎲 جاري اختيار حرف الجولة...';
+  setLetter(nextL, true);
+  renderBotPanels(selectedBotCount, false);
+
+  const waitForSpin = setInterval(() => {
+    if (!letterSpinning) {
+      clearInterval(waitForSpin);
+      updateRoundProgressUI();
+      if (totalRounds > 1) {
+        status.textContent = `📍 بدأت الجولة ${currentRound} من ${totalRounds} بحرف "${nextL}"!`;
+      } else {
+        status.textContent = `🔄 بدأت جولة جديدة بحرف "${nextL}"!`;
+      }
+    }
+  }, 80);
+};
+
+// التهيئة الابتدائية
+setLetter('ا');
+switchPlayMode('lan');
+</script>
+</body>
+</html>
